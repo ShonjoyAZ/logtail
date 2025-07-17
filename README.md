@@ -40,3 +40,21 @@ line tail uses the same memory as a thousand line one.
 - **Config file** — `~/.config/logtail/config.toml` via `tomllib`, with CLI
   flags always winning.
 
+## Install
+
+Requires Python 3.11+ (standard library only).
+
+```bash
+git clone https://github.com/ShonjoyAZ/logtail.git
+cd logtail
+python3 -m venv .venv && . .venv/bin/activate
+pip install .
+logtail --version
+```
+
+From a checkout, without installing:
+
+```bash
+PYTHONPATH=. python3 -m logtail.cli --version
+```
+
