@@ -58,3 +58,131 @@ From a checkout, without installing:
 PYTHONPATH=. python3 -m logtail.cli --version
 ```
 
+## Usage
+
+```bash
+logtail stats app.log                        # volume, levels, minutes, top messages
+logtail stats --level warn --since 15m app.log
+logtail top --top 5 app.jsonl                # what repeats
+logtail levels --list                        # level spellings logtail understands
+logtail filter --level error app.log         # level-aware grep
+logtail filter --grep 'timeout' --count app.log
+logtail follow --tail 20 --level warn app.log
+logtail stats --json-out app.log > report.json
+```
+
+### A real session
+
+```
+$ logtail stats --level info --since 2026-02-11T09:00:05Z --grep 'api|query' --width 92 tests/data/clean.log
+logtail 10 records from tests/data/clean.log
+
+── summary ─────────────────────────────────────────────────────────────────────────────────
+records      10                      matched      10
+malformed    0                       json/plain   0/10
+span         23s                     rate         0.52/s
+first (UTC)  2026-02-11 09:00:05     last (UTC)   2026-02-11 09:00:28
+message size p50 24B  p99 42B        event gap    p50 2.00s  p99 5.84s
+
+── levels ──────────────────────────────────────────────────────────────────────────────────
+Level    Count   Share  Bar
+───────  ─────  ──────  ────────────────────────
+INFO         7   70.0%  ████████████████████████
+WARN         3   30.0%  ██████████░░░░░░░░░░░░░░
+
+── per minute ──────────────────────────────────────────────────────────────────────────────
+minute  volume                                n
+09:00   ████████████████████████████████████  10
+
+── top 10 messages ─────────────────────────────────────────────────────────────────────────
+Count   Share  Bar                 Message
+─────  ──────  ──────────────────  ──────────────────────────────────────────
+    1   10.0%  ██████████████████  GET /api/orders 200 38ms
+    1   10.0%  ██████████████████  GET /api/orders 200 41ms
+    1   10.0%  ██████████████████  GET /api/orders 200 42ms
+    1   10.0%  ██████████████████  GET /api/orders 200 44ms
+    1   10.0%  ██████████████████  GET /api/users 200 91ms
+    1   10.0%  ██████████████████  POST /api/orders 201 55ms
+    1   10.0%  ██████████████████  retry succeeded attempt=2 path=/api/users
+    1   10.0%  ██████████████████  retrying request attempt=1 path=/api/users
+    1   10.0%  ██████████████████  slow query elapsed=1240ms table=orders
+    1   10.0%  ██████████████████  slow query elapsed=2100ms table=shipments
+filter: level>=INFO and grep(line, api|query) and since=2026-02-11T09:00:05+00:00
+```
+
+JSON logs get the same treatment, with fields available to filters:
+
+```
+$ logtail top --top 5 --width 90 tests/data/app.jsonl
+logtail 18 records from tests/data/app.jsonl
+Count   Share  Bar                 Message
+─────  ──────  ──────────────────  ─────────────────────────
+    8   44.4%  ██████████████████  request completed
+    3   16.7%  ███████░░░░░░░░░░░  slow query
+    1    5.6%  ██░░░░░░░░░░░░░░░░  cache warm
+    1    5.6%  ██░░░░░░░░░░░░░░░░  connection pool exhausted
+    1    5.6%  ██░░░░░░░░░░░░░░░░  gateway returned 502
+```
+
+Filtering keeps the original lines, so it composes with everything else:
+
+```
+$ logtail filter --level error tests/data/clean.log
+2026-02-11T09:00:13Z ERROR failed to send email to user=812 reason=timeout
+2026-02-11T09:00:24Z ERROR payment gateway returned 502 order=9912
+
+$ logtail filter --grep 'slow query' --count tests/data/clean.log
+2
+```
+
+Levels are normalised even when the file mixes formats — this file contains
+JSON, syslog, Apache and Python logging in a single stream:
+
+```
+$ logtail levels --width 84 tests/data/mixed.log
+logtail 11 records from tests/data/mixed.log
+Level    Count   Share  Bar
+───────  ─────  ──────  ────────────────────────
+DEBUG        1    9.1%  ██████░░░░░░░░░░░░░░░░░░
+INFO         4   36.4%  ████████████████████████
+WARN         2   18.2%  ████████████░░░░░░░░░░░░
+ERROR        2   18.2%  ████████████░░░░░░░░░░░░
+FATAL        1    9.1%  ██████░░░░░░░░░░░░░░░░░░
+UNKNOWN      1    9.1%  ██████░░░░░░░░░░░░░░░░░░
+levels: debug=1 info=4 warn=2 error=2 fatal=1 unknown=1
+```
+
+Following a file is `tail -f` with the filters attached:
+
+```
+$ logtail follow --from-start --count 3 --no-stats /tmp/app.log
+2026-02-11T09:00:01Z INFO  service started pid=4192 version=1.3.0
+2026-02-11T09:00:01Z INFO  listening on 0.0.0.0:8080
+2026-02-11T09:00:02Z DEBUG loaded config from /etc/app/config.yaml
+```
+
+`--json-out` turns the same counters into JSON for a dashboard:
+
+```json
+{
+  "total": 18,
+  "matched": 18,
+  "malformed": 0,
+  "json_lines": 18,
+  "plain_lines": 0,
+  "levels": {
+    "DEBUG": 2,
+    "INFO": 9,
+    "WARN": 4,
+    "ERROR": 3
+  },
+  "rate_per_second": 0.855,
+  "first": "2026-02-11T09:00:01.120000+00:00",
+  "last": "2026-02-11T09:00:19.500000+00:00",
+  "span_seconds": 18.38,
+  "messages_truncated": false
+}
+```
+
+Exit codes: `0` success, `1` nothing matched, `2` usage or runtime error.
+
