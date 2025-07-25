@@ -214,3 +214,28 @@ from_start = false
 An invalid file is reported, never silently ignored. `logtail stats --print-config`
 shows the merged result as JSON; `--no-config` skips the file entirely.
 
+## Project structure
+
+```
+logtail/
+├── logtail/
+│   ├── __init__.py      package version and program name
+│   ├── parsing.py       JSON/plain detection, timestamp and level extraction
+│   ├── levels.py        level spellings, ordering, thresholds
+│   ├── filters.py       level, regex, time window, field filters, chains
+│   ├── aggregate.py     counters, minute buckets, top messages, EWMA rate
+│   ├── stats.py         reservoir sampler and percentile estimation
+│   ├── render.py        tables, bars, colour, narrow-width handling
+│   ├── follow.py        tail -f with rotation detection
+│   ├── config.py        TOML config plus CLI merging
+│   └── cli.py           stats, top, levels, filter, follow subcommands
+├── tests/
+│   ├── data/            clean.log, app.jsonl, mixed.log, malformed.log,
+│   │                    rotated.log.1, rotated.log.2
+│   └── test_*.py        one module per package module, plus test_cli.py
+├── CHANGELOG.md
+├── LICENSE
+├── pyproject.toml
+└── README.md
+```
+
