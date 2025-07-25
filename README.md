@@ -186,3 +186,31 @@ $ logtail follow --from-start --count 3 --no-stats /tmp/app.log
 
 Exit codes: `0` success, `1` nothing matched, `2` usage or runtime error.
 
+## Configuration
+
+`~/.config/logtail/config.toml` (or `$XDG_CONFIG_HOME/logtail/config.toml`,
+or `$LOGTAIL_CONFIG`) can hold defaults; flags override them.
+
+```toml
+[filters]
+level = "warn"
+since = "1h"
+exclude = "healthcheck"
+keep_undated = false
+
+[filters.fields]
+service = "api"
+
+[display]
+width = 100
+color = true
+
+[follow]
+poll = 0.25
+interval = 1.0
+from_start = false
+```
+
+An invalid file is reported, never silently ignored. `logtail stats --print-config`
+shows the merged result as JSON; `--no-config` skips the file entirely.
+
