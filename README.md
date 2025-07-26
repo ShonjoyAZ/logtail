@@ -239,3 +239,14 @@ logtail/
 └── README.md
 ```
 
+## How the pieces fit
+
+`cli` builds a `FilterChain` from the merged `Config`, streams lines through
+`parsing`, feeds the survivors to an `Aggregator`, and hands snapshots to
+`render`. `follow` reuses `parsing` and the same chain for live mode. Because
+each module has one job, each has one test module:
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
