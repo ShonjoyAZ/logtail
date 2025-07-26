@@ -250,3 +250,6 @@ each module has one job, each has one test module:
 python3 -m unittest discover -s tests -t .
 ```
 
+## License
+
+MIT — see [LICENSE](LICENSE).
