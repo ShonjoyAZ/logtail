@@ -1,0 +1,30 @@
+"""Rolling counters over a log stream.
+
+The aggregator is the only stateful piece of logtail.  It keeps:
+
+* a count per level,
+* a bucket per minute (total plus per level),
+* the most frequent messages, capped so memory stays bounded,
+* an exponentially weighted moving average of the event rate,
+* sampled message sizes and inter-arrival gaps for percentiles.
+
+Nothing here reads files or prints: feed it records, ask for a
+:class:`Snapshot`, hand that to ``render``.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from .levels import ORDER, UNKNOWN, normalize_level, severity
+from .parsing import LogRecord
+from .stats import DEFAULT_CAPACITY, DEFAULT_SEED, NumericSummary, ReservoirSampler
+
+DEFAULT_TOP_MESSAGES = 10
+DEFAULT_MAX_MESSAGES = 10_000
+DEFAULT_ALPHA = 0.2
+
+
