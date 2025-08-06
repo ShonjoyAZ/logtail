@@ -28,3 +28,10 @@ DEFAULT_MAX_MESSAGES = 10_000
 DEFAULT_ALPHA = 0.2
 
 
+def minute_of(moment: datetime) -> datetime:
+    """Truncate to the containing minute, normalising to UTC."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).replace(second=0, microsecond=0)
+
+
