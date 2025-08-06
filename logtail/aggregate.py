@@ -35,3 +35,8 @@ def minute_of(moment: datetime) -> datetime:
     return moment.astimezone(UTC).replace(second=0, microsecond=0)
 
 
+def minute_label(moment: datetime) -> str:
+    """``2026-02-11 09:04`` bucket label as ``09:04``."""
+    return minute_of(moment).strftime("%H:%M")
+
+
