@@ -40,3 +40,25 @@ def minute_label(moment: datetime) -> str:
     return minute_of(moment).strftime("%H:%M")
 
 
+@dataclass(frozen=True)
+class MinuteBucket:
+    """Totals for one minute."""
+
+    minute: datetime
+    total: int
+    levels: Mapping[str, int] = field(default_factory=dict)
+
+    @property
+    def label(self) -> str:
+        """``HH:MM`` in UTC."""
+        return self.minute.strftime("%H:%M")
+
+    def to_dict(self) -> dict[str, object]:
+        """JSON-ready view."""
+        return {
+            "minute": self.minute.isoformat(),
+            "total": self.total,
+            "levels": dict(self.levels),
+        }
+
+
