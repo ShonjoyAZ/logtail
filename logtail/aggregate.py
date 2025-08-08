@@ -62,3 +62,41 @@ class MinuteBucket:
         }
 
 
+class EwmaRate:
+    """Exponentially weighted moving average of events per second."""
+
+    def __init__(self, alpha: float = DEFAULT_ALPHA) -> None:
+        if not 0.0 < alpha <= 1.0:
+            raise ValueError("alpha must be in (0, 1]")
+        self.alpha = alpha
+        self._value = 0.0
+        self._last: float | None = None
+
+    @property
+    def value(self) -> float:
+        """Current EWMA, events per second."""
+        return self._value
+
+    def observe(self, moment: datetime) -> float:
+        """Fold one event into the average.
+
+        The instantaneous rate of an event is ``1 / gap`` since the previous
+        event; out-of-order or duplicated timestamps are ignored.
+        """
+        stamp = moment.timestamp() if moment.tzinfo else moment.replace(tzinfo=UTC).timestamp()
+        if self._last is not None:
+            gap = stamp - self._last
+            if gap > 0:
+                instant = 1.0 / gap
+                self._value = (
+                    instant if self._value == 0.0 else self.alpha * instant + (1 - self.alpha) * self._value
+                )
+        self._last = stamp
+        return self._value
+
+    def reset(self) -> None:
+        """Forget the history."""
+        self._value = 0.0
+        self._last = None
+
+
