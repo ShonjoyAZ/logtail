@@ -100,3 +100,11 @@ class EwmaRate:
         self._last = None
 
 
+def top_messages(counter: Counter[str], limit: int = DEFAULT_TOP_MESSAGES) -> tuple[tuple[str, int], ...]:
+    """Most frequent messages, ties broken alphabetically for stable output."""
+    if limit <= 0:
+        return ()
+    ranked = sorted(counter.items(), key=lambda item: (-item[1], item[0]))
+    return tuple(ranked[:limit])
+
+
