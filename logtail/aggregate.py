@@ -108,3 +108,69 @@ def top_messages(counter: Counter[str], limit: int = DEFAULT_TOP_MESSAGES) -> tu
     return tuple(ranked[:limit])
 
 
+@dataclass(frozen=True)
+class Snapshot:
+    """Immutable view of the aggregator at one moment."""
+
+    total: int
+    matched: int
+    malformed: int
+    json_lines: int
+    plain_lines: int
+    levels: Mapping[str, int]
+    minutes: tuple[MinuteBucket, ...]
+    top: tuple[tuple[str, int], ...]
+    rate: float
+    first: datetime | None
+    last: datetime | None
+    span_seconds: float | None
+    message_bytes: NumericSummary
+    gaps: NumericSummary
+    messages_truncated: bool = False
+
+    @property
+    def unknown(self) -> int:
+        """Records that never carried a recognisable level."""
+        return self.levels.get(UNKNOWN, 0)
+
+    @property
+    def error_count(self) -> int:
+        """Records at ERROR or FATAL."""
+        return sum(count for level, count in self.levels.items() if severity(level) >= severity("ERROR"))
+
+    @property
+    def span_label(self) -> str:
+        """Human readable span such as ``1m 05s`` or ``—``."""
+        if self.span_seconds is None:
+            return "—"
+        return format_duration(self.span_seconds)
+
+    def level_share(self, level: str) -> float:
+        """Percentage of records at ``level``."""
+        return (self.levels.get(level, 0) / self.total * 100.0) if self.total else 0.0
+
+    def ratio(self, level: str) -> float:
+        """Fraction in 0..1 for bar charts."""
+        return (self.levels.get(level, 0) / self.total) if self.total else 0.0
+
+    def to_dict(self) -> dict[str, object]:
+        """JSON-ready view of the snapshot."""
+        return {
+            "total": self.total,
+            "matched": self.matched,
+            "malformed": self.malformed,
+            "json_lines": self.json_lines,
+            "plain_lines": self.plain_lines,
+            "levels": dict(self.levels),
+            "rate_per_second": round(self.rate, 3),
+            "first": self.first.isoformat() if self.first else None,
+            "last": self.last.isoformat() if self.last else None,
+            "span_seconds": None if self.span_seconds is None else round(self.span_seconds, 3),
+            "messages_truncated": self.messages_truncated,
+            "minutes": [bucket.to_dict() for bucket in self.minutes],
+            "top": [{"message": message, "count": count} for message, count in self.top],
+            "message_bytes": self.message_bytes.to_dict(),
+            "gaps": self.gaps.to_dict(),
+        }
+
+
