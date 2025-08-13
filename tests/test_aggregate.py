@@ -31,3 +31,20 @@ def build(*lines: str) -> Aggregator:
     return aggregator
 
 
+class MinuteTests(unittest.TestCase):
+    def test_truncates_to_the_minute_in_utc(self) -> None:
+        moment = datetime(2026, 2, 11, 11, 4, 59, 123_456, tzinfo=timezone(timedelta(hours=2)))
+        self.assertEqual(minute_of(moment), datetime(2026, 2, 11, 9, 4, tzinfo=UTC))
+
+    def test_naive_values_are_utc(self) -> None:
+        self.assertEqual(
+            minute_of(datetime(2026, 2, 11, 9, 4, 59)), datetime(2026, 2, 11, 9, 4, tzinfo=UTC)
+        )
+
+    def test_label_and_bucket_dict(self) -> None:
+        bucket = MinuteBucket(minute=T0, total=3, levels={"INFO": 3})
+        self.assertEqual(bucket.label, "09:00")
+        self.assertEqual(minute_label(T0 + timedelta(minutes=65)), "10:05")
+        self.assertEqual(bucket.to_dict()["total"], 3)
+
+
