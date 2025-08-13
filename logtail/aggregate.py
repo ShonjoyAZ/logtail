@@ -337,3 +337,6 @@ class Aggregator:
         )
 
 
+def _epoch(moment: datetime) -> float:
+    """Timestamp helper that treats naive datetimes as UTC."""
+    return moment.timestamp() if moment.tzinfo else moment.replace(tzinfo=UTC).timestamp()
