@@ -25,3 +25,9 @@ def at(seconds: float, level: str = "info", message: str = "request completed") 
     return f"{moment.isoformat().replace('+00:00', 'Z')} {level.upper()} {message}"
 
 
+def build(*lines: str) -> Aggregator:
+    aggregator = Aggregator(top=3)
+    aggregator.add_all(parse_line(line, index) for index, line in enumerate(lines, start=1))
+    return aggregator
+
+
