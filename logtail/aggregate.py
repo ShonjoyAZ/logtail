@@ -188,3 +188,152 @@ def format_duration(seconds: float) -> str:
     return f"{hours}h {minutes:02d}m"
 
 
+class Aggregator:
+    """Accumulate records into rolling counters."""
+
+    def __init__(
+        self,
+        *,
+        capacity: int = DEFAULT_CAPACITY,
+        seed: int = DEFAULT_SEED,
+        alpha: float = DEFAULT_ALPHA,
+        max_messages: int = DEFAULT_MAX_MESSAGES,
+        top: int = DEFAULT_TOP_MESSAGES,
+    ) -> None:
+        if max_messages <= 0:
+            raise ValueError("max_messages must be positive")
+        self.top_limit = top
+        self.max_messages = max_messages
+        self.total = 0
+        self.malformed = 0
+        self.json_lines = 0
+        self.plain_lines = 0
+        self.first: datetime | None = None
+        self.last: datetime | None = None
+        self._levels: Counter[str] = Counter()
+        self._minutes: dict[datetime, list] = {}
+        self._messages: Counter[str] = Counter()
+        self.messages_truncated = False
+        self.rate = EwmaRate(alpha)
+        self._lengths = ReservoirSampler(capacity, seed)
+        self._gaps = ReservoirSampler(capacity, seed)
+        self._previous: float | None = None
+
+    # -- ingestion ---------------------------------------------------------
+    def add(self, record: LogRecord) -> None:
+        """Fold one parsed record into every counter."""
+        self.total += 1
+        if record.malformed:
+            self.malformed += 1
+        if record.is_json:
+            self.json_lines += 1
+        else:
+            self.plain_lines += 1
+
+        level = normalize_level(record.level)
+        self._levels[level] += 1
+
+        self._observe_message(record.message)
+        self._lengths.add(len(record.message.encode("utf-8")))
+
+        moment = record.timestamp
+        if moment is None:
+            return
+        stamp = _epoch(moment)
+        if self.first is None or stamp < _epoch(self.first):
+            self.first = moment
+        if self.last is None or stamp > _epoch(self.last):
+            self.last = moment
+        if self._previous is not None:
+            gap = stamp - self._previous
+            if gap > 0:
+                self._gaps.add(gap)
+        self._previous = stamp
+        self.rate.observe(moment)
+
+        bucket = minute_of(moment)
+        entry = self._minutes.get(bucket)
+        if entry is None:
+            entry = [0, Counter()]
+            self._minutes[bucket] = entry
+        entry[0] += 1
+        entry[1][level] += 1
+
+    def add_all(self, records: Iterable[LogRecord]) -> None:
+        """Fold many records in."""
+        for record in records:
+            self.add(record)
+
+    def _observe_message(self, message: str) -> None:
+        if message in self._messages:
+            self._messages[message] += 1
+            return
+        if len(self._messages) >= self.max_messages:
+            self.messages_truncated = True
+            return
+        self._messages[message] = 1
+
+    def reset(self) -> None:
+        """Drop all collected state, keeping configuration."""
+        self.total = 0
+        self.malformed = 0
+        self.json_lines = 0
+        self.plain_lines = 0
+        self.first = None
+        self.last = None
+        self._levels.clear()
+        self._minutes.clear()
+        self._messages.clear()
+        self.messages_truncated = False
+        self._previous = None
+        self.rate.reset()
+        self._lengths = ReservoirSampler(self._lengths.capacity, self._lengths.seed)
+        self._gaps = ReservoirSampler(self._gaps.capacity, self._gaps.seed)
+
+    # -- reporting ---------------------------------------------------------
+    def levels(self) -> dict[str, int]:
+        """Level counts ordered by severity, quietest first."""
+        ordered = {level: self._levels[level] for level in ORDER if self._levels[level]}
+        for level, count in self._levels.items():
+            if level not in ordered and count:
+                ordered[level] = count
+        return ordered
+
+    def minutes(self) -> tuple[MinuteBucket, ...]:
+        """Minute buckets, oldest first."""
+        buckets = [
+            MinuteBucket(minute=moment, total=entry[0], levels=dict(entry[1]))
+            for moment, entry in self._minutes.items()
+        ]
+        buckets.sort(key=lambda bucket: bucket.minute)
+        return tuple(buckets)
+
+    @property
+    def span_seconds(self) -> float | None:
+        """Seconds between the earliest and latest timestamp seen."""
+        if self.first is None or self.last is None:
+            return None
+        return max(0.0, _epoch(self.last) - _epoch(self.first))
+
+    def snapshot(self, *, top: int | None = None, matched: int | None = None) -> Snapshot:
+        """Freeze the counters into a :class:`Snapshot`."""
+        limit = self.top_limit if top is None else top
+        return Snapshot(
+            total=self.total,
+            matched=self.total if matched is None else matched,
+            malformed=self.malformed,
+            json_lines=self.json_lines,
+            plain_lines=self.plain_lines,
+            levels=self.levels(),
+            minutes=self.minutes(),
+            top=top_messages(self._messages, limit),
+            rate=self.rate.value,
+            first=self.first,
+            last=self.last,
+            span_seconds=self.span_seconds,
+            message_bytes=self._lengths.summary(),
+            gaps=self._gaps.summary(),
+            messages_truncated=self.messages_truncated,
+        )
+
+
