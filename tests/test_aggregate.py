@@ -20,3 +20,8 @@ from logtail.parsing import parse_line
 T0 = datetime(2026, 2, 11, 9, 0, 0, tzinfo=UTC)
 
 
+def at(seconds: float, level: str = "info", message: str = "request completed") -> str:
+    moment = T0 + timedelta(seconds=seconds)
+    return f"{moment.isoformat().replace('+00:00', 'Z')} {level.upper()} {message}"
+
+
