@@ -48,3 +48,34 @@ class MinuteTests(unittest.TestCase):
         self.assertEqual(bucket.to_dict()["total"], 3)
 
 
+class EwmaTests(unittest.TestCase):
+    def test_alpha_one_tracks_the_instant_rate(self) -> None:
+        rate = EwmaRate(alpha=1.0)
+        self.assertEqual(rate.observe(T0), 0.0)
+        self.assertEqual(rate.observe(T0 + timedelta(seconds=1)), 1.0)
+        self.assertAlmostEqual(rate.observe(T0 + timedelta(seconds=3)), 0.5)
+
+    def test_alpha_smooths(self) -> None:
+        rate = EwmaRate(alpha=0.5)
+        rate.observe(T0)
+        self.assertAlmostEqual(rate.observe(T0 + timedelta(seconds=1)), 1.0)
+        self.assertAlmostEqual(rate.observe(T0 + timedelta(seconds=3)), 0.75)
+
+    def test_out_of_order_and_duplicate_timestamps_are_ignored(self) -> None:
+        rate = EwmaRate(alpha=1.0)
+        rate.observe(T0 + timedelta(seconds=5))
+        rate.observe(T0 + timedelta(seconds=5))
+        self.assertEqual(rate.value, 0.0)
+        rate.observe(T0)
+        self.assertEqual(rate.value, 0.0)
+
+    def test_reset_and_validation(self) -> None:
+        rate = EwmaRate(alpha=1.0)
+        rate.observe(T0)
+        rate.observe(T0 + timedelta(seconds=1))
+        rate.reset()
+        self.assertEqual(rate.value, 0.0)
+        with self.assertRaises(ValueError):
+            EwmaRate(alpha=0.0)
+
+
