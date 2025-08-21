@@ -91,3 +91,110 @@ class TopMessageTests(unittest.TestCase):
         self.assertEqual(top_messages(counter, 0), ())
 
 
+class AggregatorTests(unittest.TestCase):
+    def test_counts_and_level_order(self) -> None:
+        aggregator = build(
+            at(0, "info"),
+            at(1, "warning"),
+            at(2, "error"),
+            at(3, "debug"),
+            at(4, "info"),
+        )
+        snapshot = aggregator.snapshot()
+        self.assertEqual(snapshot.total, 5)
+        self.assertEqual(snapshot.levels, {"DEBUG": 1, "INFO": 2, "WARN": 1, "ERROR": 1})
+        self.assertEqual(snapshot.error_count, 1)
+
+    def test_minute_buckets(self) -> None:
+        aggregator = build(at(0), at(30), at(61, "error"), at(62))
+        buckets = aggregator.snapshot().minutes
+        self.assertEqual([bucket.label for bucket in buckets], ["09:00", "09:01"])
+        self.assertEqual([bucket.total for bucket in buckets], [2, 2])
+        self.assertEqual(buckets[1].levels, {"INFO": 1, "ERROR": 1})
+
+    def test_malformed_and_json_counts(self) -> None:
+        aggregator = build(
+            "total garbage",
+            '{"timestamp":"2026-02-11T09:00:00Z","level":"info","msg":"hello"}',
+            at(1),
+        )
+        snapshot = aggregator.snapshot()
+        self.assertEqual(snapshot.malformed, 1)
+        self.assertEqual(snapshot.json_lines, 1)
+        self.assertEqual(snapshot.plain_lines, 2)
+        self.assertEqual(snapshot.unknown, 1)
+
+    def test_span_and_rate(self) -> None:
+        snapshot = build(at(0), at(10)).snapshot()
+        self.assertEqual(snapshot.span_seconds, 10.0)
+        self.assertEqual(snapshot.span_label, "10s")
+        self.assertGreater(snapshot.rate, 0.0)
+        self.assertEqual(snapshot.gaps.count, 1)
+        self.assertAlmostEqual(snapshot.gaps.p50, 10.0)
+
+    def test_undated_records_are_counted_but_not_bucketed(self) -> None:
+        aggregator = Aggregator()
+        aggregator.add(parse_line("no structure"))
+        snapshot = aggregator.snapshot()
+        self.assertEqual(snapshot.total, 1)
+        self.assertEqual(snapshot.minutes, ())
+        self.assertIsNone(snapshot.first)
+        self.assertEqual(snapshot.span_label, "—")
+
+    def test_first_and_last_are_chronological(self) -> None:
+        snapshot = build(at(30), at(0), at(15)).snapshot()
+        self.assertEqual(snapshot.first, T0)
+        self.assertEqual(snapshot.last, T0 + timedelta(seconds=30))
+
+    def test_top_is_limited_and_ties_are_stable(self) -> None:
+        snapshot = build(
+            at(0, "info", "beta"),
+            at(1, "info", "alpha"),
+            at(2, "info", "beta"),
+            at(3, "info", "alpha"),
+            at(4, "info", "gamma"),
+        ).snapshot()
+        self.assertEqual(snapshot.top, (("alpha", 2), ("beta", 2), ("gamma", 1)))
+
+    def test_top_limit_argument(self) -> None:
+        snapshot = build(at(0, "info", "a"), at(1, "info", "b")).snapshot(top=1)
+        self.assertEqual(len(snapshot.top), 1)
+
+    def test_message_table_is_bounded(self) -> None:
+        aggregator = Aggregator(max_messages=2)
+        aggregator.add_all(parse_line(at(index, "info", f"message {index}"), index) for index in range(5))
+        snapshot = aggregator.snapshot()
+        self.assertTrue(snapshot.messages_truncated)
+        self.assertEqual(len(snapshot.top), 2)
+        self.assertEqual(snapshot.total, 5)
+
+    def test_reset(self) -> None:
+        aggregator = build(at(0), at(1))
+        aggregator.reset()
+        snapshot = aggregator.snapshot()
+        self.assertEqual(snapshot.total, 0)
+        self.assertEqual(snapshot.minutes, ())
+        self.assertEqual(snapshot.top, ())
+
+    def test_message_bytes_and_share(self) -> None:
+        snapshot = build(at(0, "info", "abcd"), at(1, "error", "abcdefgh")).snapshot()
+        self.assertEqual(snapshot.message_bytes.count, 2)
+        self.assertEqual(snapshot.message_bytes.maximum, 8.0)
+        self.assertEqual(snapshot.message_bytes.p50, 6.0)
+        self.assertAlmostEqual(snapshot.level_share("ERROR"), 50.0)
+        self.assertAlmostEqual(snapshot.ratio("ERROR"), 0.5)
+
+    def test_to_dict_is_json_serialisable(self) -> None:
+        snapshot = build(at(0), at(1, "error", "boom")).snapshot()
+        payload = json.loads(json.dumps(snapshot.to_dict()))
+        self.assertEqual(payload["total"], 2)
+        self.assertEqual(payload["levels"]["ERROR"], 1)
+        self.assertEqual(payload["top"][0]["message"], "boom")
+        self.assertEqual(payload["first"], "2026-02-11T09:00:00+00:00")
+        self.assertEqual(payload["minutes"][0]["total"], 2)
+
+    def test_invalid_configuration(self) -> None:
+        with self.assertRaises(ValueError):
+            Aggregator(max_messages=0)
+
+
