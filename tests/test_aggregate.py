@@ -79,3 +79,15 @@ class EwmaTests(unittest.TestCase):
             EwmaRate(alpha=0.0)
 
 
+class TopMessageTests(unittest.TestCase):
+    def test_ordering_and_tie_break(self) -> None:
+        from collections import Counter
+
+        counter = Counter({"beta": 2, "alpha": 2, "gamma": 5, "delta": 1})
+        self.assertEqual(
+            top_messages(counter, 3),
+            (("gamma", 5), ("alpha", 2), ("beta", 2)),
+        )
+        self.assertEqual(top_messages(counter, 0), ())
+
+
