@@ -198,3 +198,11 @@ class AggregatorTests(unittest.TestCase):
             Aggregator(max_messages=0)
 
 
+class DurationTests(unittest.TestCase):
+    def test_format_duration(self) -> None:
+        cases = {0.5: "500ms", 9: "9s", 95: "1m 35s", 3700: "1h 01m", 0: "0ms"}
+        for seconds, expected in cases.items():
+            with self.subTest(seconds=seconds):
+                self.assertEqual(format_duration(seconds), expected)
+
+
