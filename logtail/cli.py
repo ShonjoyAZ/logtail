@@ -52,3 +52,7 @@ EXIT_ERROR = 2
 DEFAULT_WIDTH = 100
 
 
+class CliError(RuntimeError):
+    """A user-facing command line problem."""
+
+
