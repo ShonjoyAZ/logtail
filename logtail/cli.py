@@ -131,3 +131,28 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def resolve_config(args: argparse.Namespace) -> Config:
+    """Load the config file (unless disabled) and apply the CLI on top."""
+    base = Config() if args.no_config else load_config(args.config)
+    fields = dict(base.fields)
+    for spec in args.field or ():
+        key, value = parse_field_filter(spec)
+        fields[key] = value
+    overrides: dict[str, Any] = {
+        "level": args.level,
+        "since": args.since,
+        "until": args.until,
+        "grep": args.grep,
+        "exclude": args.exclude,
+        "fields": fields or None,
+        "top": getattr(args, "top", None),
+        "width": args.width,
+        "color": False if args.no_color else None,
+        "poll": getattr(args, "poll", None),
+        "interval": getattr(args, "interval", None),
+        "from_start": True if getattr(args, "from_start", False) else None,
+        "count": getattr(args, "count", None) if args.command == "follow" else None,
+    }
+    return merge(base, overrides)
+
+
