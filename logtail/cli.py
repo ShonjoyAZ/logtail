@@ -82,3 +82,52 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser with every subcommand attached."""
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description="Stream, filter and summarise logs: stats, top messages, levels, filter, follow.",
+        epilog="Example: logtail stats --level warn --since 15m app.log",
+    )
+    parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    stats = subparsers.add_parser("stats", help="volume, levels, timeline and top messages")
+    stats.add_argument("paths", nargs="*", default=["-"], help="log files, - for stdin")
+    stats.add_argument("--top", type=int, metavar="N", help="how many messages to show")
+    _add_common(stats)
+    stats.set_defaults(func=command_stats)
+
+    top = subparsers.add_parser("top", help="most frequent messages")
+    top.add_argument("paths", nargs="*", default=["-"], help="log files, - for stdin")
+    top.add_argument("--top", type=int, metavar="N", help="how many messages to show")
+    _add_common(top)
+    top.set_defaults(func=command_top)
+
+    levels = subparsers.add_parser("levels", help="records per level")
+    levels.add_argument("paths", nargs="*", default=["-"], help="log files, - for stdin")
+    levels.add_argument("--list", action="store_true", help="list known levels and their spellings")
+    _add_common(levels)
+    levels.set_defaults(func=command_levels)
+
+    filters = subparsers.add_parser("filter", help="print matching lines")
+    filters.add_argument("paths", nargs="*", default=["-"], help="log files, - for stdin")
+    filters.add_argument("--count", action="store_true", help="print the number of matches only")
+    _add_common(filters)
+    filters.set_defaults(func=command_filter)
+
+    follow = subparsers.add_parser("follow", help="tail -f with rotation detection")
+    follow.add_argument("paths", nargs="+", help="log files to follow")
+    follow.add_argument("--tail", type=int, metavar="N", help="start with the last N lines")
+    follow.add_argument("--from-start", action="store_true", help="read the file from the beginning")
+    follow.add_argument("--poll", type=float, metavar="SECONDS", help="poll interval")
+    follow.add_argument("--interval", type=float, metavar="SECONDS", help="stats refresh interval")
+    follow.add_argument("--count", type=int, metavar="N", help="stop after N matching lines")
+    follow.add_argument("--no-stats", action="store_true", help="only print lines, no live stats")
+    follow.add_argument("--top", type=int, metavar="N", help="how many messages live stats show")
+    _add_common(follow)
+    follow.set_defaults(func=command_follow)
+
+    return parser
+
+
