@@ -156,3 +156,16 @@ def resolve_config(args: argparse.Namespace) -> Config:
     return merge(base, overrides)
 
 
+def chain_for(config: Config) -> FilterChain:
+    """Build the filter chain described by the merged config."""
+    return build_chain(
+        min_level=config.level,
+        grep=config.grep,
+        exclude=config.exclude,
+        since=config.since,
+        until=config.until,
+        fields=config.fields,
+        keep_undated=config.keep_undated,
+    )
+
+
