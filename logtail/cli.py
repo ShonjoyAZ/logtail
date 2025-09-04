@@ -190,3 +190,9 @@ def iter_lines(paths: Sequence[str]) -> Iterator[tuple[str, int, str]]:
                 yield path, number, line
 
 
+def iter_records(paths: Sequence[str], *, default_year: int | None = None) -> Iterator[LogRecord]:
+    """Parse every input line into a record."""
+    for _source, number, line in iter_lines(paths):
+        yield parse_line(line, number, default_year=default_year)
+
+
