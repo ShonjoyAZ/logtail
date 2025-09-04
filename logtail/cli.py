@@ -174,3 +174,19 @@ def palette_for(config: Config) -> Palette:
     return Palette(config.color and sys.stdout.isatty())
 
 
+def iter_lines(paths: Sequence[str]) -> Iterator[tuple[str, int, str]]:
+    """Yield ``(source, line number, line)`` for every input, stdin included."""
+    for path in paths:
+        if path == "-":
+            for number, line in enumerate(sys.stdin, start=1):
+                yield "<stdin>", number, line
+            continue
+        try:
+            handle = Path(path).open("r", encoding="utf-8", errors="replace")
+        except OSError as exc:
+            raise CliError(f"cannot read {path}: {exc.strerror or exc}") from exc
+        with handle:
+            for number, line in enumerate(handle, start=1):
+                yield path, number, line
+
+
