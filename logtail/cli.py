@@ -169,3 +169,8 @@ def chain_for(config: Config) -> FilterChain:
     )
 
 
+def palette_for(config: Config) -> Palette:
+    """Colour unless disabled in config or stdout is not a terminal."""
+    return Palette(config.color and sys.stdout.isatty())
+
+
