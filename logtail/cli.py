@@ -196,3 +196,21 @@ def iter_records(paths: Sequence[str], *, default_year: int | None = None) -> It
         yield parse_line(line, number, default_year=default_year)
 
 
+def collect(
+    paths: Sequence[str],
+    chain: FilterChain,
+    aggregator: Aggregator,
+    *,
+    default_year: int | None = None,
+) -> tuple[int, int]:
+    """Stream the inputs into ``aggregator``, returning ``(scanned, matched)``."""
+    scanned = 0
+    matched = 0
+    for record in iter_records(paths, default_year=default_year):
+        scanned += 1
+        if chain.matches(record):
+            matched += 1
+            aggregator.add(record)
+    return scanned, matched
+
+
