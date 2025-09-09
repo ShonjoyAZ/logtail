@@ -214,3 +214,8 @@ def collect(
     return scanned, matched
 
 
+def build_aggregator(config: Config) -> Aggregator:
+    """Aggregator sized by the effective config."""
+    return Aggregator(top=config.top)
+
+
