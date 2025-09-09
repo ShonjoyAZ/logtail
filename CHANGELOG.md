@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.8.0] - 2025-09-09
+
+- feat(cli): extend cli.py
+- feat(cli): add build_parser
+- feat(cli): add resolve_config
+- feat(cli): add chain_for
+- feat(cli): add palette_for
+- feat(cli): add iter_lines
+- feat(cli): add iter_records
+- feat(cli): add collect
+
 ## [0.7.0] - 2025-08-05
 
 - docs: expand how the pieces fit
