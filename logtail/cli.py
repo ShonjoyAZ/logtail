@@ -219,3 +219,7 @@ def build_aggregator(config: Config) -> Aggregator:
     return Aggregator(top=config.top)
 
 
+def _width(config: Config) -> int:
+    return resolve_width(config.width, default=DEFAULT_WIDTH)
+
+
