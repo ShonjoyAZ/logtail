@@ -227,3 +227,29 @@ def _snapshot(aggregator: Aggregator, config: Config, matched: int) -> Snapshot:
     return aggregator.snapshot(top=config.top, matched=matched)
 
 
+def command_stats(args: argparse.Namespace) -> int:
+    """``logtail stats`` — the full report."""
+    config = resolve_config(args)
+    chain = chain_for(config)
+    aggregator = build_aggregator(config)
+    scanned, matched = collect(args.paths, chain, aggregator)
+    width = _width(config)
+    palette = palette_for(config)
+    snapshot = _snapshot(aggregator, config, matched)
+    if args.json_out:
+        print(render_json(snapshot, scanned=scanned, filters=chain.describe(), source=list(args.paths)))
+    else:
+        print(
+            render_report(
+                snapshot,
+                sources=args.paths,
+                width=width,
+                palette=palette,
+                top=config.top,
+            )
+        )
+        if chain:
+            print(palette.dim(f"filter: {chain.describe()}"))
+    return EXIT_OK if matched else EXIT_NO_MATCH
+
+
