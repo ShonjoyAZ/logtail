@@ -223,3 +223,7 @@ def _width(config: Config) -> int:
     return resolve_width(config.width, default=DEFAULT_WIDTH)
 
 
+def _snapshot(aggregator: Aggregator, config: Config, matched: int) -> Snapshot:
+    return aggregator.snapshot(top=config.top, matched=matched)
+
+
