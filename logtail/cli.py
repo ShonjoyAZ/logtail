@@ -253,3 +253,27 @@ def command_stats(args: argparse.Namespace) -> int:
     return EXIT_OK if matched else EXIT_NO_MATCH
 
 
+def command_top(args: argparse.Namespace) -> int:
+    """``logtail top`` — most frequent messages."""
+    config = resolve_config(args)
+    chain = chain_for(config)
+    aggregator = build_aggregator(config)
+    scanned, matched = collect(args.paths, chain, aggregator)
+    width = _width(config)
+    palette = palette_for(config)
+    snapshot = _snapshot(aggregator, config, matched)
+    if args.json_out:
+        print(
+            render_json(
+                snapshot,
+                scanned=scanned,
+                filters=chain.describe(),
+                top=[{"message": message, "count": count} for message, count in snapshot.top],
+            )
+        )
+    else:
+        print(render_header(args.paths, snapshot, width=width, palette=palette))
+        print(render_top(snapshot, width=width, palette=palette, limit=config.top))
+    return EXIT_OK if matched else EXIT_NO_MATCH
+
+
