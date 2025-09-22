@@ -303,3 +303,26 @@ def command_levels(args: argparse.Namespace) -> int:
     return EXIT_OK if matched else EXIT_NO_MATCH
 
 
+def command_filter(args: argparse.Namespace) -> int:
+    """``logtail filter`` — grep with level and time awareness."""
+    config = resolve_config(args)
+    chain = chain_for(config)
+    palette = palette_for(config)
+    matched = 0
+    for record in iter_records(args.paths):
+        if not chain.matches(record):
+            continue
+        matched += 1
+        if args.count:
+            continue
+        if args.json_out:
+            print(json.dumps(record.to_dict(), sort_keys=False))
+        elif palette.enabled and record.level != UNKNOWN:
+            print(palette.level(record.level, record.raw))
+        else:
+            print(record.raw)
+    if args.count:
+        print(matched)
+    return EXIT_OK if matched else EXIT_NO_MATCH
+
+
