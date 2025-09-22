@@ -277,3 +277,29 @@ def command_top(args: argparse.Namespace) -> int:
     return EXIT_OK if matched else EXIT_NO_MATCH
 
 
+def command_levels(args: argparse.Namespace) -> int:
+    """``logtail levels`` — counts per level, or the alias table."""
+    if args.list:
+        rows = []
+        for level in ORDER:
+            spellings = sorted(alias for alias, target in ALIASES.items() if target == level)
+            rows.append([level, str(severity(level)), ", ".join(spellings)])
+        print(table(["LEVEL", "SEVERITY", "SPELLINGS"], rows, width=resolve_width(args.width, default=DEFAULT_WIDTH)))
+        return EXIT_OK
+
+    config = resolve_config(args)
+    chain = chain_for(config)
+    aggregator = build_aggregator(config)
+    scanned, matched = collect(args.paths, chain, aggregator)
+    width = _width(config)
+    palette = palette_for(config)
+    snapshot = _snapshot(aggregator, config, matched)
+    if args.json_out:
+        print(render_json(snapshot, scanned=scanned, filters=chain.describe()))
+    else:
+        print(render_header(args.paths, snapshot, width=width, palette=palette))
+        print(render_levels(snapshot, width=width, palette=palette))
+        print(palette.dim("levels: " + (level_breakdown(snapshot.levels) or "none")))
+    return EXIT_OK if matched else EXIT_NO_MATCH
+
+
