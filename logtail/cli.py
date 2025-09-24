@@ -326,3 +326,62 @@ def command_filter(args: argparse.Namespace) -> int:
     return EXIT_OK if matched else EXIT_NO_MATCH
 
 
+def command_follow(args: argparse.Namespace) -> int:
+    """``logtail follow`` — live tail with optional rolling stats."""
+    config = resolve_config(args)
+    chain = chain_for(config)
+    palette = palette_for(config)
+    width = _width(config)
+    if "-" in args.paths:
+        raise CliError("follow needs real files; stdin is already a stream")
+    aggregator = build_aggregator(config)
+    followers = [
+        Follower(path, from_start=config.from_start, tail=args.tail)
+        for path in args.paths
+    ]
+    poll = config.poll
+    interval = config.interval
+    produced = 0
+    scanned = 0
+    matched = 0
+    last_report = time.monotonic()
+    try:
+        while True:
+            advanced = False
+            for follower in followers:
+                for line in follower.poll_once():
+                    advanced = True
+                    scanned += 1
+                    record = parse_line(line)
+                    if not chain.matches(record):
+                        continue
+                    matched += 1
+                    aggregator.add(record)
+                    if args.json_out:
+                        print(json.dumps(record.to_dict(), sort_keys=False))
+                    elif palette.enabled and record.level != UNKNOWN:
+                        print(palette.level(record.level, record.raw))
+                    else:
+                        print(record.raw)
+                    sys.stdout.flush()
+                    produced += 1
+                    if config.count is not None and produced >= config.count:
+                        return EXIT_OK
+            if not advanced:
+                time.sleep(max(poll, 0.01))
+            if not args.no_stats and time.monotonic() - last_report >= interval:
+                last_report = time.monotonic()
+                snapshot = aggregator.snapshot(top=config.top, matched=matched)
+                print()
+                print(render_header(args.paths, snapshot, width=width, palette=palette))
+                print(render_facts(snapshot, width=width, palette=palette))
+                print(render_timeline(snapshot, width=width, palette=palette))
+                print(palette.dim(f"live: watching {len(followers)} file(s) for rotation"))
+                sys.stdout.flush()
+    except KeyboardInterrupt:  # pragma: no cover - interactive
+        return EXIT_OK
+    finally:
+        for follower in followers:
+            follower.close()
+
+
