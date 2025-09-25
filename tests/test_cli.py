@@ -14,3 +14,7 @@ from .support import data_path, read_lines, run_cli
 SOURCE = "tests/data/"
 
 
+def fixture(name: str) -> str:
+    return str(data_path(name))
+
+
