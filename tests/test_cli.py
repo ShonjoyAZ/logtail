@@ -174,3 +174,39 @@ class LevelsCommandTests(unittest.TestCase):
         self.assertIn("FATAL", out)
 
 
+class FilterCommandTests(unittest.TestCase):
+    def test_prints_matching_lines(self) -> None:
+        code, out, _ = run_cli(["filter", "--level", "error", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 2)
+        self.assertIn("payment gateway", out)
+
+    def test_count_matches_grep(self) -> None:
+        lines = read_lines("clean.log")
+        expected = sum("slow query" in line for line in lines)
+        code, out, _ = run_cli(["filter", "--grep", "slow query", "--count", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), str(expected))
+
+    def test_no_match(self) -> None:
+        code, out, _ = run_cli(["filter", "--grep", "definitely-not-here", fixture("clean.log")])
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+
+    def test_json_records(self) -> None:
+        code, out, _ = run_cli(
+            ["filter", "--level", "error", "--json-out", fixture("app.jsonl")]
+        )
+        self.assertEqual(code, 0)
+        records = [json.loads(line) for line in out.splitlines()]
+        self.assertEqual(len(records), 3)
+        self.assertTrue(all(record["level"] == "ERROR" for record in records))
+        self.assertEqual(records[0]["fields"]["service"], "mailer")
+
+    def test_exclude(self) -> None:
+        code, out, _ = run_cli(["filter", "--grep", "GET", "--exclude", "health", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertTrue(out.splitlines())
+        self.assertNotIn("health", out)
+
+
