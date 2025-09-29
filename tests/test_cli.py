@@ -130,3 +130,24 @@ class StatsCommandTests(unittest.TestCase):
         self.assertEqual(payload["width"], 80)
 
 
+class TopCommandTests(unittest.TestCase):
+    def test_plain(self) -> None:
+        code, out, _ = run_cli(["top", "--top", "2", "--width", "90", fixture("app.jsonl")])
+        self.assertEqual(code, 0)
+        rows = [line for line in out.splitlines() if "request completed" in line]
+        self.assertEqual(len(rows), 1)
+        self.assertIn("request completed", out)
+        self.assertNotIn("job claimed", out)
+
+    def test_json(self) -> None:
+        code, out, _ = run_cli(["top", "--top", "1", "--json-out", fixture("app.jsonl")])
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["top"], [{"message": "request completed", "count": 8}])
+
+    def test_no_match_exit_code(self) -> None:
+        code, out, _ = run_cli(["top", "--grep", "zzz", fixture("app.jsonl")])
+        self.assertEqual(code, 1)
+        self.assertIn("no messages recorded", out)
+
+
