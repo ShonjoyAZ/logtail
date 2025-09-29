@@ -151,3 +151,26 @@ class TopCommandTests(unittest.TestCase):
         self.assertIn("no messages recorded", out)
 
 
+class LevelsCommandTests(unittest.TestCase):
+    def test_counts(self) -> None:
+        code, out, _ = run_cli(["levels", "--width", "80", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertIn("DEBUG", out)
+        self.assertIn("levels: debug=4 info=14 warn=4 error=2", out)
+
+    def test_json(self) -> None:
+        code, out, _ = run_cli(["levels", "--json-out", fixture("mixed.log")])
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["total"], 11)
+        self.assertEqual(payload["levels"]["FATAL"], 1)
+        self.assertEqual(payload["levels"]["UNKNOWN"], 1)
+
+    def test_list(self) -> None:
+        code, out, _ = run_cli(["levels", "--list"])
+        self.assertEqual(code, 0)
+        self.assertIn("SPELLINGS", out)
+        self.assertIn("warning", out)
+        self.assertIn("FATAL", out)
+
+
