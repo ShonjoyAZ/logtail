@@ -18,3 +18,115 @@ def fixture(name: str) -> str:
     return str(data_path(name))
 
 
+class StatsCommandTests(unittest.TestCase):
+    def test_plain_report(self) -> None:
+        code, out, err = run_cli(["stats", "--width", "90", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertIn("logtail 24 records", out)
+        for heading in ("summary", "levels", "per minute", "top 10 messages"):
+            self.assertIn(heading, out)
+        self.assertIn("INFO", out)
+        self.assertNotIn("\x1b[", out)
+
+    def test_json_output(self) -> None:
+        code, out, _ = run_cli(["stats", "--json-out", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["total"], 24)
+        self.assertEqual(payload["scanned"], 24)
+        self.assertEqual(payload["levels"], {"DEBUG": 4, "INFO": 14, "WARN": 4, "ERROR": 2})
+        self.assertEqual(payload["filters"], "no filters")
+        self.assertEqual(payload["minutes"][0]["total"], 24)
+        self.assertEqual(payload["json_lines"], 0)
+
+    def test_json_lines_fixture(self) -> None:
+        code, out, _ = run_cli(["stats", "--json-out", fixture("app.jsonl")])
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["total"], 18)
+        self.assertEqual(payload["json_lines"], 18)
+        self.assertEqual(payload["levels"], {"DEBUG": 2, "INFO": 9, "WARN": 4, "ERROR": 3})
+        self.assertEqual(payload["top"][0], {"message": "request completed", "count": 8})
+
+    def test_level_filter(self) -> None:
+        code, out, _ = run_cli(["stats", "--json-out", "--level", "warn", fixture("clean.log")])
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["total"], 6)
+        self.assertEqual(set(payload["levels"]), {"WARN", "ERROR"})
+        self.assertEqual(payload["scanned"], 24)
+        self.assertIn("level>=WARN", payload["filters"])
+
+    def test_grep_and_exclude(self) -> None:
+        lines = read_lines("clean.log")
+        expected = sum("orders" in line for line in lines)
+        code, out, _ = run_cli(["stats", "--json-out", "--grep", "orders", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["total"], expected)
+
+        code, out, _ = run_cli(
+            ["stats", "--json-out", "--grep", "health", "--exclude", "200", fixture("clean.log")]
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out)["total"], 0)
+
+    def test_since_window(self) -> None:
+        lines = read_lines("clean.log")
+        since = "2026-02-11T09:00:20Z"
+        expected = sum(line[:20] >= since[:19] for line in lines)
+        code, out, _ = run_cli(["stats", "--json-out", "--since", since, fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["total"], expected)
+
+    def test_field_filter(self) -> None:
+        code, out, _ = run_cli(
+            ["stats", "--json-out", "--field", "service=api", fixture("app.jsonl")]
+        )
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["total"], 9)
+        self.assertIn("field[service]=api", payload["filters"])
+
+    def test_narrow_width_never_overflows(self) -> None:
+        code, out, _ = run_cli(["stats", "--width", "40", fixture("clean.log")])
+        self.assertEqual(code, 0)
+        self.assertLessEqual(max(len(line) for line in out.splitlines()), 40)
+
+    def test_stdin(self) -> None:
+        code, out, _ = run_cli(
+            ["stats", "--json-out", "-"],
+            stdin="2026-02-11T09:00:00Z ERROR boom\n2026-02-11T09:00:01Z INFO ok\n",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["total"], 2)
+
+    def test_missing_file(self) -> None:
+        code, out, err = run_cli(["stats", "/nope/missing.log"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("cannot read", err)
+
+    def test_bad_level(self) -> None:
+        code, _, err = run_cli(["stats", "--level", "chatty", fixture("clean.log")])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown log level", err)
+
+    def test_bad_regex(self) -> None:
+        code, _, err = run_cli(["stats", "--grep", "([", fixture("clean.log")])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid regex", err)
+
+    def test_bad_since(self) -> None:
+        code, _, err = run_cli(["stats", "--since", "yesterday", fixture("clean.log")])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot parse time", err)
+
+    def test_print_config(self) -> None:
+        code, out, _ = run_cli(["stats", "--print-config", "--level", "debug", "--width", "80"])
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["level"], "debug")
+        self.assertEqual(payload["width"], 80)
+
+
