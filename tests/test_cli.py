@@ -210,3 +210,46 @@ class FilterCommandTests(unittest.TestCase):
         self.assertNotIn("health", out)
 
 
+class FollowCommandTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_count_stops_after_n_lines(self) -> None:
+        log = self.dir / "app.log"
+        log.write_text(
+            "2026-02-11T09:00:00Z INFO one\n"
+            "2026-02-11T09:00:01Z INFO two\n"
+            "2026-02-11T09:00:02Z INFO three\n",
+            encoding="utf-8",
+        )
+        code, out, _ = run_cli(
+            ["follow", "--from-start", "--count", "2", "--no-stats", "--no-color", str(log)]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 2)
+        self.assertIn("INFO one", out)
+
+    def test_filters_apply_in_follow(self) -> None:
+        log = self.dir / "app.log"
+        log.write_text(
+            "2026-02-11T09:00:00Z INFO skip me\n"
+            "2026-02-11T09:00:01Z ERROR keep me\n",
+            encoding="utf-8",
+        )
+        code, out, _ = run_cli(
+            ["follow", "--from-start", "--count", "1", "--no-stats", "--level", "error", str(log)]
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("ERROR keep me", out)
+        self.assertNotIn("skip me", out)
+
+    def test_stdin_is_rejected(self) -> None:
+        code, _, err = run_cli(["follow", "-"])
+        self.assertEqual(code, 2)
+        self.assertIn("real files", err)
+
+
