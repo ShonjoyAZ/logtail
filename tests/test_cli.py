@@ -253,3 +253,26 @@ class FollowCommandTests(unittest.TestCase):
         self.assertIn("real files", err)
 
 
+class EntryPointTests(unittest.TestCase):
+    def test_version(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            run_cli(["--version"])
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(__version__, "1.3.0")
+
+    def test_no_subcommand_prints_help(self) -> None:
+        code, out, _ = run_cli([])
+        self.assertEqual(code, 2)
+        self.assertIn("usage: logtail", out)
+
+    def test_csv_like_text_is_tolerated(self) -> None:
+        code, out, _ = run_cli(
+            ["stats", "--json-out", "-"],
+            stdin="a,b,c\n1,2,3\n",
+        )
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["total"], 2)
+        self.assertEqual(payload["malformed"], 2)
+
+
