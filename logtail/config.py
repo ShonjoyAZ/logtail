@@ -83,3 +83,14 @@ class Config:
         }
 
 
+def config_path(env: Mapping[str, str] | None = None) -> Path:
+    """Location of the config file, honouring ``LOGTAIL_CONFIG`` and XDG."""
+    environment = os.environ if env is None else env
+    explicit = environment.get(CONFIG_ENV)
+    if explicit:
+        return Path(explicit).expanduser()
+    base = environment.get("XDG_CONFIG_HOME")
+    root = Path(base).expanduser() if base else Path.home() / ".config"
+    return root / APP_DIR / CONFIG_FILENAME
+
+
