@@ -44,3 +44,42 @@ class ConfigError(ValueError):
     """Raised when the config file cannot be read or does not validate."""
 
 
+@dataclass(frozen=True)
+class Config:
+    """Every knob logtail accepts, after merging file and CLI."""
+
+    level: str | None = None
+    since: str | None = None
+    until: str | None = None
+    grep: str | None = None
+    exclude: str | None = None
+    fields: Mapping[str, str] = field(default_factory=dict)
+    top: int = DEFAULT_TOP
+    width: int | None = None
+    color: bool = True
+    poll: float = DEFAULT_POLL
+    interval: float = DEFAULT_INTERVAL
+    from_start: bool = False
+    keep_undated: bool = False
+    count: int | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view, used by ``--json-out``."""
+        return {
+            "level": self.level,
+            "since": self.since,
+            "until": self.until,
+            "grep": self.grep,
+            "exclude": self.exclude,
+            "fields": dict(self.fields),
+            "top": self.top,
+            "width": self.width,
+            "color": self.color,
+            "poll": self.poll,
+            "interval": self.interval,
+            "from_start": self.from_start,
+            "keep_undated": self.keep_undated,
+            "count": self.count,
+        }
+
+
