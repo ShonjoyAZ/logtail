@@ -94,3 +94,11 @@ def config_path(env: Mapping[str, str] | None = None) -> Path:
     return root / APP_DIR / CONFIG_FILENAME
 
 
+def _as_str(value: Any, key: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ConfigError(f"{key} must be a string, got {type(value).__name__}")
+    return value
+
+
