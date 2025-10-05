@@ -40,3 +40,7 @@ DEFAULT_POLL = 0.25
 DEFAULT_INTERVAL = 1.0
 
 
+class ConfigError(ValueError):
+    """Raised when the config file cannot be read or does not validate."""
+
+
