@@ -102,3 +102,9 @@ def _as_str(value: Any, key: str) -> str | None:
     return value
 
 
+def _as_int(value: Any, key: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigError(f"{key} must be an integer, got {type(value).__name__}")
+    return value
+
+
