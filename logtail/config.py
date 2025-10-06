@@ -114,3 +114,9 @@ def _as_float(value: Any, key: str) -> float:
     return float(value)
 
 
+def _as_bool(value: Any, key: str) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"{key} must be true or false, got {type(value).__name__}")
+    return value
+
+
