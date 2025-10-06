@@ -108,3 +108,9 @@ def _as_int(value: Any, key: str) -> int:
     return value
 
 
+def _as_float(value: Any, key: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ConfigError(f"{key} must be a number, got {type(value).__name__}")
+    return float(value)
+
+
