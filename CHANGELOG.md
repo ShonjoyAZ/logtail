@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.9.0] - 2025-10-07
+
+- feat(config): add ConfigError
+- feat(config): add Config
+- feat(config): add config_path
+- feat(config): extend config.py
+- feat(config): extend config.py
+- feat(config): extend config.py
+- feat(config): extend config.py
+- feat(config): extend config.py
+
 ## [0.8.0] - 2025-09-09
 
 - feat(cli): extend cli.py
