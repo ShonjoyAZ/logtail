@@ -120,3 +120,16 @@ def _as_bool(value: Any, key: str) -> bool:
     return value
 
 
+def _as_fields(value: Any, key: str) -> dict[str, str]:
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping):
+        raise ConfigError(f"{key} must be a table of key/value pairs")
+    fields: dict[str, str] = {}
+    for name, expected in value.items():
+        if not isinstance(name, str) or not isinstance(expected, (str, int, float, bool)):
+            raise ConfigError(f"{key}.{name} must be a scalar value")
+        fields[name] = str(expected).lower() if isinstance(expected, bool) else str(expected)
+    return fields
+
+
