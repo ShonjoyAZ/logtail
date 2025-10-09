@@ -176,3 +176,23 @@ def parse_config(data: Mapping[str, Any], *, source: str = "<config>") -> Config
     )
 
 
+def load_config(
+    path: str | os.PathLike[str] | None = None,
+    *,
+    env: Mapping[str, str] | None = None,
+) -> Config:
+    """Read and validate the config file; a missing file means defaults."""
+    target = Path(path).expanduser() if path is not None else config_path(env)
+    try:
+        raw = target.read_bytes()
+    except FileNotFoundError:
+        return Config()
+    except OSError as exc:
+        raise ConfigError(f"cannot read {target}: {exc}") from exc
+    try:
+        data = tomllib.loads(raw.decode("utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+        raise ConfigError(f"invalid TOML in {target}: {exc}") from exc
+    return parse_config(data, source=str(target))
+
+
