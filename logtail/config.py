@@ -133,3 +133,46 @@ def _as_fields(value: Any, key: str) -> dict[str, str]:
     return fields
 
 
+def parse_config(data: Mapping[str, Any], *, source: str = "<config>") -> Config:
+    """Validate a parsed TOML mapping into a :class:`Config`."""
+    filters = data.get("filters") or {}
+    display = data.get("display") or {}
+    follow = data.get("follow") or {}
+    for name, section in (("filters", filters), ("display", display), ("follow", follow)):
+        if not isinstance(section, Mapping):
+            raise ConfigError(f"[{name}] in {source} must be a table")
+
+    level = _as_str(filters.get("level", data.get("level")), "filters.level")
+    if level is not None:
+        normalized = normalize_level(level)
+        if normalized == UNKNOWN:
+            raise ConfigError(f"filters.level: unknown log level {level!r}")
+
+    top = data.get("top")
+    width = display.get("width", data.get("width"))
+    count = follow.get("count", data.get("count"))
+    poll = _as_float(follow.get("poll", DEFAULT_POLL), "follow.poll")
+    interval = _as_float(follow.get("interval", DEFAULT_INTERVAL), "follow.interval")
+    if poll < 0:
+        raise ConfigError("follow.poll must not be negative")
+    if interval <= 0:
+        raise ConfigError("follow.interval must be positive")
+
+    return Config(
+        level=level,
+        since=_as_str(filters.get("since", data.get("since")), "filters.since"),
+        until=_as_str(filters.get("until", data.get("until")), "filters.until"),
+        grep=_as_str(filters.get("grep", data.get("grep")), "filters.grep"),
+        exclude=_as_str(filters.get("exclude", data.get("exclude")), "filters.exclude"),
+        fields=_as_fields(filters.get("fields"), "filters.fields"),
+        top=_as_int(DEFAULT_TOP if top is None else top, "top"),
+        width=None if width is None else _as_int(width, "display.width"),
+        color=_as_bool(display.get("color", data.get("color", True)), "display.color"),
+        poll=poll,
+        interval=interval,
+        from_start=_as_bool(follow.get("from_start", False), "follow.from_start"),
+        keep_undated=_as_bool(filters.get("keep_undated", False), "filters.keep_undated"),
+        count=None if count is None else _as_int(count, "follow.count"),
+    )
+
+
