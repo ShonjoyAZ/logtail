@@ -196,3 +196,14 @@ def load_config(
     return parse_config(data, source=str(target))
 
 
+def merge(base: Config, overrides: Mapping[str, Any]) -> Config:
+    """Apply CLI overrides; ``None`` means "not given on the command line"."""
+    known = {entry.name for entry in fields(Config)}
+    accepted = {key: value for key, value in overrides.items() if value is not None and key in known}
+    if "level" in accepted:
+        normalized = normalize_level(str(accepted["level"]))
+        if normalized == UNKNOWN:
+            raise ConfigError(f"unknown log level: {accepted['level']!r}")
+    return replace(base, **accepted) if accepted else base
+
+
