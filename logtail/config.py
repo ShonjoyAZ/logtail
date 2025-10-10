@@ -207,3 +207,21 @@ def merge(base: Config, overrides: Mapping[str, Any]) -> Config:
     return replace(base, **accepted) if accepted else base
 
 
+def sample_config() -> str:
+    """The documented starter config, shipped for ``--print-config``."""
+    return """# ~/.config/logtail/config.toml
+[filters]
+level = "info"
+grep = ""
+exclude = "healthcheck"
+keep_undated = false
+
+[display]
+width = 100
+color = true
+
+[follow]
+poll = 0.25
+interval = 1.0
+from_start = false
+"""
