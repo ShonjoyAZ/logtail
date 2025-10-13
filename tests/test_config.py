@@ -143,3 +143,39 @@ class ParseConfigTests(unittest.TestCase):
         self.assertIsNone(config.width)
 
 
+class MergeTests(unittest.TestCase):
+    def test_none_overrides_are_ignored(self) -> None:
+        base = Config(level="info", top=7)
+        merged = merge(base, {"level": None, "width": None})
+        self.assertEqual(merged, base)
+
+    def test_values_win(self) -> None:
+        merged = merge(Config(), {"level": "WARNING", "top": 3, "color": False, "fields": {"a": "b"}})
+        self.assertEqual(merged.level, "WARNING")
+        self.assertEqual(merged.top, 3)
+        self.assertFalse(merged.color)
+        self.assertEqual(dict(merged.fields), {"a": "b"})
+
+    def test_unknown_override_keys_are_dropped(self) -> None:
+        merged = merge(Config(), {"bogus": 1, "top": 2})
+        self.assertEqual(merged.top, 2)
+
+    def test_invalid_level(self) -> None:
+        with self.assertRaises(ConfigError):
+            merge(Config(), {"level": "chatty"})
+
+    def test_sample_config_is_valid(self) -> None:
+        data = tomllib.loads(sample_config())
+        config = parse_config(data)
+        self.assertEqual(config.level, "info")
+        self.assertFalse(config.keep_undated)
+
+    def test_to_dict_round_trip(self) -> None:
+        config = Config(level="warn", fields={"service": "api"}, width=80)
+        payload = config.to_dict()
+        self.assertEqual(payload["level"], "warn")
+        self.assertEqual(payload["fields"], {"service": "api"})
+        self.assertEqual(payload["width"], 80)
+        self.assertEqual(Config(**payload), config)
+
+
