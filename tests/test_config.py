@@ -103,3 +103,43 @@ class LoadConfigTests(unittest.TestCase):
             load_config(path)
 
 
+class ParseConfigTests(unittest.TestCase):
+    def test_unknown_keys_are_ignored(self) -> None:
+        config = parse_config({"nonsense": 1, "display": {"theme": "dark"}})
+        self.assertEqual(config, Config())
+
+    def test_invalid_level(self) -> None:
+        with self.assertRaises(ConfigError):
+            parse_config({"filters": {"level": "chatty"}})
+
+    def test_invalid_types(self) -> None:
+        cases = [
+            {"top": "many"},
+            {"top": True},
+            {"display": {"width": "wide"}},
+            {"display": {"color": "yes"}},
+            {"filters": {"level": 3}},
+            {"filters": {"fields": ["a"]}},
+            {"filters": ["level"]},
+            {"follow": {"poll": -1}},
+            {"follow": {"interval": 0}},
+        ]
+        for data in cases:
+            with self.subTest(data=data):
+                with self.assertRaises(ConfigError):
+                    parse_config(data)
+
+    def test_fields_scalars_are_stringified(self) -> None:
+        config = parse_config({"filters": {"fields": {"ok": True, "n": 2.5}}})
+        self.assertEqual(dict(config.fields), {"ok": "true", "n": "2.5"})
+
+    def test_defaults(self) -> None:
+        config = parse_config({})
+        self.assertIsNone(config.level)
+        self.assertEqual(config.top, 10)
+        self.assertEqual(config.poll, 0.25)
+        self.assertEqual(config.interval, 1.0)
+        self.assertTrue(config.color)
+        self.assertIsNone(config.width)
+
+
