@@ -32,3 +32,10 @@ _UNIT_SECONDS: dict[str, float] = {
 }
 
 
+def to_epoch(moment: datetime) -> float:
+    """POSIX timestamp for a datetime, treating naive values as UTC."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.timestamp()
+
+
