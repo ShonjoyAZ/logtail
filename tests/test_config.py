@@ -179,3 +179,5 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(Config(**payload), config)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
