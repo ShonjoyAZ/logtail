@@ -86,3 +86,19 @@ class Filter(ABC):
         return f"{type(self).__name__}({self.describe()})"
 
 
+@dataclass(frozen=True)
+class LevelFilter(Filter):
+    """Keep records at or above ``minimum``."""
+
+    minimum: str
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "minimum", parse_threshold(self.minimum))
+
+    def matches(self, record: LogRecord) -> bool:
+        return severity(record.level) >= severity(self.minimum)
+
+    def describe(self) -> str:
+        return f"level>={self.minimum}"
+
+
