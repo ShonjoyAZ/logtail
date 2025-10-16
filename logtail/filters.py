@@ -68,3 +68,21 @@ def parse_since(text: str, *, now: datetime | None = None) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
+class Filter(ABC):
+    """A predicate over a :class:`~logtail.parsing.LogRecord`."""
+
+    @abstractmethod
+    def matches(self, record: LogRecord) -> bool:
+        """True when the record passes this filter."""
+
+    @abstractmethod
+    def describe(self) -> str:
+        """Short human readable form, used in headers and JSON output."""
+
+    def __call__(self, record: LogRecord) -> bool:
+        return self.matches(record)
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"{type(self).__name__}({self.describe()})"
+
+
