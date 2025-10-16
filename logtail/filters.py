@@ -43,3 +43,28 @@ class FilterError(ValueError):
     """Raised for an unusable filter specification."""
 
 
+def parse_since(text: str, *, now: datetime | None = None) -> datetime:
+    """Parse a window start: a duration (``15m``) or an absolute stamp.
+
+    >>> parse_since("2h", now=datetime(2026, 2, 11, 12, 0, tzinfo=UTC))
+    datetime.datetime(2026, 2, 11, 10, 0, tzinfo=datetime.timezone.utc)
+    """
+    spec = text.strip()
+    if not spec:
+        raise FilterError("empty --since value")
+    match = DURATION_RE.match(spec.lower())
+    if match:
+        amount = float(match.group(1))
+        unit = match.group(2)[0]
+        reference = now or datetime.now(UTC)
+        return reference - timedelta(seconds=amount * _UNIT_SECONDS[unit])
+    absolute = spec.replace("Z", "+00:00")
+    try:
+        moment = datetime.fromisoformat(absolute)
+    except ValueError as exc:
+        raise FilterError(
+            f"cannot parse time {text!r}: use 15m, 2h, 7d or 2026-02-11T09:00:00Z"
+        ) from exc
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
