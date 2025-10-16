@@ -39,3 +39,7 @@ def to_epoch(moment: datetime) -> float:
     return moment.timestamp()
 
 
+class FilterError(ValueError):
+    """Raised for an unusable filter specification."""
+
+
