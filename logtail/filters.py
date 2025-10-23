@@ -102,3 +102,22 @@ class LevelFilter(Filter):
         return f"level>={self.minimum}"
 
 
+@dataclass(frozen=True)
+class LevelSetFilter(Filter):
+    """Keep only records whose level is in ``levels``."""
+
+    levels: frozenset[str]
+
+    def __post_init__(self) -> None:
+        normalized = frozenset(normalize_level(level) for level in self.levels)
+        if not normalized or normalized == frozenset({UNKNOWN}):
+            raise FilterError("level set needs at least one known level")
+        object.__setattr__(self, "levels", normalized)
+
+    def matches(self, record: LogRecord) -> bool:
+        return normalize_level(record.level) in self.levels
+
+    def describe(self) -> str:
+        return "level in {" + ",".join(sorted(self.levels)) + "}"
+
+
