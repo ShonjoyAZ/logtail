@@ -121,3 +121,47 @@ class LevelSetFilter(Filter):
         return "level in {" + ",".join(sorted(self.levels)) + "}"
 
 
+class RegexFilter(Filter):
+    """Include or exclude records matching ``pattern``.
+
+    By default the search runs over the raw line, which behaves like ``grep``.
+    Pass ``field`` to search a single JSON field instead (dotted paths work).
+    """
+
+    def __init__(
+        self,
+        pattern: str,
+        *,
+        field: str | None = None,
+        include: bool = True,
+        flags: int = re.IGNORECASE,
+    ) -> None:
+        try:
+            self.regex = re.compile(pattern, flags)
+        except re.error as exc:
+            raise FilterError(f"invalid regex {pattern!r}: {exc}") from exc
+        self.pattern = pattern
+        self.field = field
+        self.include = include
+
+    def _haystack(self, record: LogRecord) -> str:
+        if self.field is None:
+            return record.raw
+        value = record.field(self.field)
+        if value is None:
+            return ""
+        return value if isinstance(value, str) else str(value)
+
+    def matches(self, record: LogRecord) -> bool:
+        found = self.regex.search(self._haystack(record)) is not None
+        return found if self.include else not found
+
+    def describe(self) -> str:
+        verb = "grep" if self.include else "exclude"
+        target = self.field or "line"
+        return f"{verb}({target}, {self.pattern})"
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"RegexFilter({self.describe()})"
+
+
