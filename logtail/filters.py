@@ -165,3 +165,37 @@ class RegexFilter(Filter):
         return f"RegexFilter({self.describe()})"
 
 
+@dataclass(frozen=True)
+class TimeWindowFilter(Filter):
+    """Keep records inside ``[since, until]``.
+
+    Records without a timestamp are dropped unless ``keep_undated`` is set:
+    a window is a claim about time, and an undated line cannot support it.
+    """
+
+    since: datetime | None = None
+    until: datetime | None = None
+    keep_undated: bool = False
+
+    def contains(self, moment: datetime) -> bool:
+        stamp = to_epoch(moment)
+        if self.since is not None and stamp < to_epoch(self.since):
+            return False
+        if self.until is not None and stamp > to_epoch(self.until):
+            return False
+        return True
+
+    def matches(self, record: LogRecord) -> bool:
+        if record.timestamp is None:
+            return self.keep_undated
+        return self.contains(record.timestamp)
+
+    def describe(self) -> str:
+        parts = []
+        if self.since is not None:
+            parts.append(f"since={self.since.isoformat()}")
+        if self.until is not None:
+            parts.append(f"until={self.until.isoformat()}")
+        return " ".join(parts) or "window=all"
+
+
