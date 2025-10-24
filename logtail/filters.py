@@ -229,3 +229,16 @@ class FieldFilter(Filter):
         return f"field[{self.key}]={self.value}"
 
 
+@dataclass(frozen=True)
+class AnyOf(Filter):
+    """OR composition: matches when any inner filter matches."""
+
+    filters: tuple[Filter, ...] = ()
+
+    def matches(self, record: LogRecord) -> bool:
+        return any(inner.matches(record) for inner in self.filters)
+
+    def describe(self) -> str:
+        return " or ".join(inner.describe() for inner in self.filters) or "any"
+
+
