@@ -210,3 +210,22 @@ def _same_value(actual: object, wanted: str) -> bool:
         return text.lower() == wanted.lower()
 
 
+@dataclass(frozen=True)
+class FieldFilter(Filter):
+    """Keep records where JSON field ``key`` equals ``value``."""
+
+    key: str
+    value: str
+
+    def matches(self, record: LogRecord) -> bool:
+        actual = record.field(self.key)
+        if actual is None:
+            return False
+        if isinstance(actual, bool):
+            return str(actual).lower() == self.value.lower()
+        return _same_value(actual, self.value)
+
+    def describe(self) -> str:
+        return f"field[{self.key}]={self.value}"
+
+
