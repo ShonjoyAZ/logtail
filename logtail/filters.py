@@ -199,3 +199,14 @@ class TimeWindowFilter(Filter):
         return " ".join(parts) or "window=all"
 
 
+def _same_value(actual: object, wanted: str) -> bool:
+    """Compare a field value with a CLI string, numerically when possible."""
+    text = actual if isinstance(actual, str) else str(actual)
+    if text == wanted:
+        return True
+    try:
+        return float(text) == float(wanted)
+    except (TypeError, ValueError):
+        return text.lower() == wanted.lower()
+
+
