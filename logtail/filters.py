@@ -317,3 +317,18 @@ def build_chain(
     return FilterChain(tuple(chain))
 
 
+def parse_field_filter(spec: str) -> tuple[str, str]:
+    """Split ``key=value`` into a pair, rejecting malformed specs.
+
+    >>> parse_field_filter("service=api")
+    ('service', 'api')
+    """
+    if "=" not in spec:
+        raise FilterError(f"expected key=value, got {spec!r}")
+    key, _, value = spec.partition("=")
+    key = key.strip()
+    if not key:
+        raise FilterError(f"empty field name in {spec!r}")
+    return key, value.strip()
+
+
