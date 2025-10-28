@@ -287,3 +287,33 @@ class FilterChain:
                 yield record
 
 
+def build_chain(
+    *,
+    min_level: str | None = None,
+    levels: Sequence[str] | None = None,
+    grep: str | None = None,
+    exclude: str | None = None,
+    since: datetime | str | None = None,
+    until: datetime | str | None = None,
+    fields: Mapping[str, str] | None = None,
+    keep_undated: bool = False,
+) -> FilterChain:
+    """Assemble a :class:`FilterChain` from CLI-shaped arguments."""
+    chain: list[Filter] = []
+    if min_level:
+        chain.append(LevelFilter(min_level))
+    if levels:
+        chain.append(LevelSetFilter(frozenset(levels)))
+    if grep:
+        chain.append(RegexFilter(grep))
+    if exclude:
+        chain.append(RegexFilter(exclude, include=False))
+    start = parse_since(since) if isinstance(since, str) else since
+    end = parse_since(until) if isinstance(until, str) else until
+    if start is not None or end is not None:
+        chain.append(TimeWindowFilter(since=start, until=end, keep_undated=keep_undated))
+    for key, value in (fields or {}).items():
+        chain.append(FieldFilter(key=key, value=value))
+    return FilterChain(tuple(chain))
+
+
