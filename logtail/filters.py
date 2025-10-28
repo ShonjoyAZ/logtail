@@ -332,3 +332,14 @@ def parse_field_filter(spec: str) -> tuple[str, str]:
     return key, value.strip()
 
 
+@dataclass(frozen=True)
+class FilterSummary:
+    """Rendered description of a chain, for headers and JSON output."""
+
+    description: str
+    filters: tuple[str, ...] = field(default_factory=tuple)
+
+    @classmethod
+    def of(cls, chain: FilterChain) -> FilterSummary:
+        """Build the summary for ``chain``."""
+        return cls(chain.describe(), tuple(inner.describe() for inner in chain))
