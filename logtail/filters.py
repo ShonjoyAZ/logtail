@@ -242,3 +242,48 @@ class AnyOf(Filter):
         return " or ".join(inner.describe() for inner in self.filters) or "any"
 
 
+@dataclass(frozen=True)
+class FilterChain:
+    """AND of every filter in the chain, optionally inverted."""
+
+    filters: tuple[Filter, ...] = ()
+    inverted: bool = False
+
+    def matches(self, record: LogRecord) -> bool:
+        """True when the record survives the whole chain."""
+        verdict = all(inner.matches(record) for inner in self.filters)
+        return not verdict if self.inverted else verdict
+
+    def add(self, *filters: Filter) -> FilterChain:
+        """Return a new chain with ``filters`` appended."""
+        return FilterChain(self.filters + filters, self.inverted)
+
+    def describe(self) -> str:
+        if not self.filters:
+            body = "no filters"
+        else:
+            body = " and ".join(inner.describe() for inner in self.filters)
+        return f"not ({body})" if self.inverted else body
+
+    def __len__(self) -> int:
+        return len(self.filters)
+
+    def __bool__(self) -> bool:
+        return bool(self.filters) or self.inverted
+
+    def __iter__(self) -> Iterator[Filter]:
+        return iter(self.filters)
+
+    def __and__(self, other: Filter) -> FilterChain:
+        return self.add(other)
+
+    def __invert__(self) -> FilterChain:
+        return FilterChain(self.filters, not self.inverted)
+
+    def apply(self, records: Iterable[LogRecord]) -> Iterator[LogRecord]:
+        """Yield only the records that match."""
+        for record in records:
+            if self.matches(record):
+                yield record
+
+
