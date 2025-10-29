@@ -95,3 +95,38 @@ class RegexFilterTests(unittest.TestCase):
         self.assertEqual(RegexFilter("x", field="msg", include=False).describe(), "exclude(msg, x)")
 
 
+class TimeWindowTests(unittest.TestCase):
+    def test_since_and_until(self) -> None:
+        flt = TimeWindowFilter(
+            since=datetime(2026, 2, 11, 9, 0, tzinfo=UTC),
+            until=datetime(2026, 2, 11, 9, 6, tzinfo=UTC),
+        )
+        self.assertTrue(flt.matches(PLAIN_WARN))
+        self.assertTrue(flt.matches(PLAIN_INFO))
+        self.assertFalse(flt.matches(JSON_ERROR))
+
+    def test_naive_timestamps_compare_as_utc(self) -> None:
+        naive = parse_line("Feb 11 09:00:03 host app: ERROR boom", 1, default_year=2026)
+        self.assertIsNotNone(naive.timestamp)
+        flt = TimeWindowFilter(since=datetime(2026, 2, 11, 8, 0, tzinfo=UTC))
+        self.assertTrue(flt.matches(naive))
+
+    def test_undated_records(self) -> None:
+        flt = TimeWindowFilter(since=datetime(2026, 2, 11, 8, 0, tzinfo=UTC))
+        self.assertFalse(flt.matches(NO_TIME))
+        self.assertTrue(
+            TimeWindowFilter(since=datetime(2026, 2, 11, 8, 0, tzinfo=UTC), keep_undated=True).matches(
+                NO_TIME
+            )
+        )
+
+    def test_contains_and_describe(self) -> None:
+        flt = TimeWindowFilter(since=NOW)
+        self.assertTrue(flt.contains(NOW + timedelta(minutes=1)))
+        self.assertEqual(flt.describe(), f"since={NOW.isoformat()}")
+        self.assertEqual(TimeWindowFilter().describe(), "window=all")
+
+    def test_to_epoch_normalises_naive(self) -> None:
+        self.assertEqual(to_epoch(datetime(2026, 2, 11, 12, 0)), NOW.timestamp())
+
+
