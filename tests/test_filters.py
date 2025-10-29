@@ -66,3 +66,32 @@ class LevelFilterTests(unittest.TestCase):
             LevelSetFilter(frozenset({"banana"}))
 
 
+class RegexFilterTests(unittest.TestCase):
+    def test_include_searches_the_raw_line(self) -> None:
+        flt = RegexFilter("timeout")
+        self.assertTrue(flt.matches(JSON_ERROR))
+        self.assertFalse(flt.matches(PLAIN_INFO))
+
+    def test_exclude_inverts(self) -> None:
+        flt = RegexFilter("health", include=False)
+        self.assertTrue(flt.matches(PLAIN_WARN))
+        self.assertFalse(flt.matches(PLAIN_INFO))
+
+    def test_field_targeting(self) -> None:
+        flt = RegexFilter("^api$", field="service")
+        self.assertTrue(flt.matches(JSON_ERROR))
+        self.assertFalse(flt.matches(PLAIN_WARN))
+        self.assertFalse(flt.matches(record('{"service": 12}')))
+
+    def test_case_insensitive_by_default(self) -> None:
+        self.assertTrue(RegexFilter("SLOW").matches(PLAIN_WARN))
+
+    def test_invalid_pattern(self) -> None:
+        with self.assertRaises(FilterError):
+            RegexFilter("([unclosed")
+
+    def test_describe(self) -> None:
+        self.assertEqual(RegexFilter("x").describe(), "grep(line, x)")
+        self.assertEqual(RegexFilter("x", field="msg", include=False).describe(), "exclude(msg, x)")
+
+
