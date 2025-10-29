@@ -34,3 +34,35 @@ JSON_ERROR = record('{"timestamp":"2026-02-11T09:10:00Z","level":"error","servic
 NO_TIME = record("just a line with no structure")
 
 
+class LevelFilterTests(unittest.TestCase):
+    def test_threshold_is_inclusive(self) -> None:
+        flt = LevelFilter("warn")
+        self.assertTrue(flt.matches(PLAIN_WARN))
+        self.assertTrue(flt.matches(JSON_ERROR))
+        self.assertFalse(flt.matches(PLAIN_INFO))
+
+    def test_unknown_level_never_passes_a_threshold(self) -> None:
+        self.assertFalse(LevelFilter("trace").matches(NO_TIME))
+        self.assertTrue(LevelFilter("info").matches(NO_TIME) is False)
+
+    def test_invalid_threshold(self) -> None:
+        with self.assertRaises(ValueError):
+            LevelFilter("chatty")
+
+    def test_describe(self) -> None:
+        self.assertEqual(LevelFilter("warning").describe(), "level>=WARN")
+
+    def test_level_set(self) -> None:
+        flt = LevelSetFilter(frozenset({"WARN", "ERROR"}))
+        self.assertTrue(flt.matches(PLAIN_WARN))
+        self.assertTrue(flt.matches(JSON_ERROR))
+        self.assertFalse(flt.matches(PLAIN_INFO))
+        self.assertEqual(flt.describe(), "level in {ERROR,WARN}")
+
+    def test_level_set_rejects_empty_and_unknown(self) -> None:
+        with self.assertRaises(FilterError):
+            LevelSetFilter(frozenset())
+        with self.assertRaises(FilterError):
+            LevelSetFilter(frozenset({"banana"}))
+
+
