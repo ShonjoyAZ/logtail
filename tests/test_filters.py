@@ -130,3 +130,25 @@ class TimeWindowTests(unittest.TestCase):
         self.assertEqual(to_epoch(datetime(2026, 2, 11, 12, 0)), NOW.timestamp())
 
 
+class FieldFilterTests(unittest.TestCase):
+    def test_string_and_numeric(self) -> None:
+        self.assertTrue(FieldFilter("service", "api").matches(JSON_ERROR))
+        self.assertFalse(FieldFilter("service", "worker").matches(JSON_ERROR))
+        self.assertTrue(FieldFilter("service", "API").matches(JSON_ERROR))
+
+    def test_missing_field(self) -> None:
+        self.assertFalse(FieldFilter("missing", "x").matches(JSON_ERROR))
+        self.assertFalse(FieldFilter("service", "api").matches(PLAIN_WARN))
+
+    def test_numeric_comparison(self) -> None:
+        rec = record('{"count": 42, "enabled": true}')
+        self.assertTrue(FieldFilter("count", "42").matches(rec))
+        self.assertTrue(FieldFilter("count", "42.0").matches(rec))
+        self.assertTrue(FieldFilter("enabled", "True").matches(rec))
+        self.assertFalse(FieldFilter("count", "43").matches(rec))
+
+    def test_dotted_key(self) -> None:
+        rec = record('{"log": {"level": "error"}}')
+        self.assertTrue(FieldFilter("log.level", "error").matches(rec))
+
+
