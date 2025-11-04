@@ -152,3 +152,46 @@ class FieldFilterTests(unittest.TestCase):
         self.assertTrue(FieldFilter("log.level", "error").matches(rec))
 
 
+class ChainTests(unittest.TestCase):
+    def test_all_of(self) -> None:
+        chain = FilterChain((LevelFilter("warn"), RegexFilter("timeout")))
+        self.assertTrue(chain.matches(JSON_ERROR))
+        self.assertFalse(chain.matches(PLAIN_WARN))
+        self.assertFalse(chain.matches(PLAIN_INFO))
+
+    def test_empty_chain_matches_everything(self) -> None:
+        chain = FilterChain()
+        self.assertTrue(chain.matches(NO_TIME))
+        self.assertFalse(bool(chain))
+        self.assertEqual(chain.describe(), "no filters")
+
+    def test_inversion(self) -> None:
+        chain = FilterChain((LevelFilter("warn"),), inverted=True)
+        self.assertFalse(chain.matches(JSON_ERROR))
+        self.assertTrue(chain.matches(PLAIN_INFO))
+        self.assertIn("not (", chain.describe())
+
+    def test_add_and_and_operator(self) -> None:
+        base = FilterChain()
+        extended = base & LevelFilter("info")
+        self.assertEqual(len(extended), 1)
+        self.assertEqual(len(base), 0)
+        self.assertTrue(extended.matches(PLAIN_INFO))
+
+    def test_any_of(self) -> None:
+        any_of = AnyOf((LevelFilter("error"), RegexFilter("health")))
+        self.assertTrue(any_of.matches(JSON_ERROR))
+        self.assertTrue(any_of.matches(PLAIN_INFO))
+        self.assertFalse(any_of.matches(PLAIN_WARN))
+        self.assertEqual(AnyOf().describe(), "any")
+
+    def test_apply_filters_a_stream(self) -> None:
+        records = [PLAIN_WARN, PLAIN_INFO, JSON_ERROR]
+        kept = list(FilterChain((LevelFilter("error"),)).apply(records))
+        self.assertEqual([rec.level for rec in kept], ["ERROR"])
+
+    def test_iteration(self) -> None:
+        chain = FilterChain((LevelFilter("info"), RegexFilter("x")))
+        self.assertEqual(len(list(chain)), 2)
+
+
