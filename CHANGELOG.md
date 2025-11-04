@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.0.0] - 2025-11-04
+
+- feat(filters): add parse_field_filter
+- feat(filters): add FilterSummary
+- test: extend filters suite
+- test: cover record
+- test: cover LevelFilterTests
+- test: cover RegexFilterTests
+- test: cover TimeWindowTests
+- test: cover FieldFilterTests
+
 ## [0.9.0] - 2025-10-07
 
 - feat(config): add ConfigError
