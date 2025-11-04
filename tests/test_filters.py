@@ -195,3 +195,28 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(len(list(chain)), 2)
 
 
+class BuildChainTests(unittest.TestCase):
+    def test_combined_arguments(self) -> None:
+        chain = build_chain(
+            min_level="info",
+            grep="request",
+            exclude="health",
+            since=datetime(2026, 2, 11, 8, 0, tzinfo=UTC),
+            fields={"service": "api"},
+        )
+        self.assertEqual(len(chain), 5)
+        rec = record('{"timestamp":"2026-02-11T09:00:00Z","level":"info","service":"api","msg":"request done"}')
+        self.assertTrue(chain.matches(rec))
+        self.assertFalse(chain.matches(record('{"timestamp":"2026-02-11T09:00:00Z","level":"info","service":"api","msg":"request health"}')))
+
+    def test_string_window_is_parsed_relative_to_now(self) -> None:
+        chain = build_chain(since="1h")
+        self.assertEqual(len(chain), 1)
+        recent = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.assertTrue(chain.matches(record(f"{recent} INFO recent")))
+        self.assertFalse(chain.matches(record("2020-01-01T00:00:00Z INFO ancient")))
+
+    def test_empty_arguments_make_an_empty_chain(self) -> None:
+        self.assertEqual(len(build_chain()), 0)
+
+
