@@ -220,3 +220,31 @@ class BuildChainTests(unittest.TestCase):
         self.assertEqual(len(build_chain()), 0)
 
 
+class ParseSinceTests(unittest.TestCase):
+    def test_durations(self) -> None:
+        cases = {"15m": 900, "2h": 7200, "7d": 604800, "1w": 604800, "90s": 90}
+        for spec, seconds in cases.items():
+            with self.subTest(spec=spec):
+                self.assertEqual(parse_since(spec, now=NOW), NOW - timedelta(seconds=seconds))
+
+    def test_absolute_iso(self) -> None:
+        self.assertEqual(parse_since("2026-02-11T09:00:00Z"), datetime(2026, 2, 11, 9, 0, tzinfo=UTC))
+
+    def test_naive_absolute_is_utc(self) -> None:
+        self.assertEqual(parse_since("2026-02-11 09:00"), datetime(2026, 2, 11, 9, 0, tzinfo=UTC))
+
+    def test_invalid_and_empty(self) -> None:
+        with self.assertRaises(FilterError):
+            parse_since("yesterday")
+        with self.assertRaises(FilterError):
+            parse_since("  ")
+
+    def test_field_filter_spec(self) -> None:
+        self.assertEqual(parse_field_filter("service=api"), ("service", "api"))
+        self.assertEqual(parse_field_filter("n = 3 "), ("n", "3"))
+        with self.assertRaises(FilterError):
+            parse_field_filter("service")
+        with self.assertRaises(FilterError):
+            parse_field_filter("=api")
+
+
