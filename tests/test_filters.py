@@ -248,3 +248,5 @@ class ParseSinceTests(unittest.TestCase):
             parse_field_filter("=api")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
