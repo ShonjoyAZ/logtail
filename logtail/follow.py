@@ -51,3 +51,34 @@ def identity(path: str | os.PathLike[str]) -> FileIdentity | None:
     return FileIdentity(device=info.st_dev, inode=info.st_ino, size=info.st_size)
 
 
+def tail_lines(
+    path: str | os.PathLike[str],
+    count: int,
+    *,
+    block: int = 8192,
+    encoding: str = "utf-8",
+    errors: str = "replace",
+) -> list[str]:
+    """Last ``count`` lines of a file, reading backwards in bounded blocks."""
+    if count <= 0:
+        return []
+    target = Path(path)
+    with target.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        position = handle.tell()
+        chunks: list[bytes] = []
+        newlines = 0
+        while position > 0 and newlines <= count:
+            step = min(block, position)
+            position -= step
+            handle.seek(position)
+            chunk = handle.read(step)
+            chunks.append(chunk)
+            newlines += chunk.count(b"\n")
+    data = b"".join(reversed(chunks))
+    raw_lines = data.split(b"\n")
+    if raw_lines and raw_lines[-1] == b"":
+        raw_lines.pop()
+    return [line.rstrip(b"\r").decode(encoding, errors) for line in raw_lines[-count:]]
+
+
