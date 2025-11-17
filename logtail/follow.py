@@ -27,3 +27,7 @@ DEFAULT_CHUNK = 65_536
 DEFAULT_MAX_PARTIAL = 1 << 20
 
 
+class FollowError(RuntimeError):
+    """Raised when a follower is used after being closed."""
+
+
