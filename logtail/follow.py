@@ -31,3 +31,12 @@ class FollowError(RuntimeError):
     """Raised when a follower is used after being closed."""
 
 
+@dataclass(frozen=True)
+class FileIdentity:
+    """Identity of a file on disk, used to spot rotation."""
+
+    device: int
+    inode: int
+    size: int
+
+
