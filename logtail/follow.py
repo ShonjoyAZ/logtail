@@ -40,3 +40,14 @@ class FileIdentity:
     size: int
 
 
+def identity(path: str | os.PathLike[str]) -> FileIdentity | None:
+    """Stat ``path``; ``None`` when it does not exist."""
+    try:
+        info = os.stat(path)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return None
+    return FileIdentity(device=info.st_dev, inode=info.st_ino, size=info.st_size)
+
+
