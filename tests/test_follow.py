@@ -24,3 +24,19 @@ class FollowTestCase(unittest.TestCase):
             handle.write(text)
 
 
+class TailLinesTests(FollowTestCase):
+    def test_last_lines(self) -> None:
+        self.write("one\ntwo\nthree\n")
+        self.assertEqual(tail_lines(self.path, 2), ["two", "three"])
+        self.assertEqual(tail_lines(self.path, 10), ["one", "two", "three"])
+        self.assertEqual(tail_lines(self.path, 0), [])
+
+    def test_small_block_reads_multiple_chunks(self) -> None:
+        self.write("".join(f"line {index}\n" for index in range(50)))
+        self.assertEqual(tail_lines(self.path, 3, block=16), ["line 47", "line 48", "line 49"])
+
+    def test_missing_file_raises(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            tail_lines(self.dir / "nope.log", 1)
+
+
