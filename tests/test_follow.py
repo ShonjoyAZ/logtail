@@ -40,3 +40,14 @@ class TailLinesTests(FollowTestCase):
             tail_lines(self.dir / "nope.log", 1)
 
 
+class IdentityTests(FollowTestCase):
+    def test_identity(self) -> None:
+        self.assertIsNone(identity(self.path))
+        self.write("x\n")
+        first = identity(self.path)
+        self.assertIsNotNone(first)
+        self.assertEqual(first.size, 2)
+        self.write("y\n")
+        self.assertEqual(identity(self.path).inode, first.inode)
+
+
