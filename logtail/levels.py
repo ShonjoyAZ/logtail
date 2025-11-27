@@ -1,0 +1,95 @@
+"""Log level normalisation, ordering and threshold filtering.
+
+Log lines in the wild spell the same level in many ways: ``WARN``, ``WARNING``,
+``wrn``, ``W``, ``SEVERE`` (Java), ``PANIC`` (Go), ``CRIT`` (syslog).  This
+module folds every spelling onto a small canonical ladder::
+
+    TRACE < DEBUG < INFO < WARN < ERROR < FATAL
+
+Values that cannot be recognised become :data:`UNKNOWN`, which sits *below*
+every canonical level so that ``--level warn`` does not flood the terminal with
+lines that never carried a level at all.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+
+TRACE = "TRACE"
+DEBUG = "DEBUG"
+INFO = "INFO"
+WARN = "WARN"
+ERROR = "ERROR"
+FATAL = "FATAL"
+UNKNOWN = "UNKNOWN"
+
+#: Canonical levels from quietest to loudest.
+ORDER: tuple[str, ...] = (TRACE, DEBUG, INFO, WARN, ERROR, FATAL)
+
+_SEVERITY: dict[str, int] = {
+    UNKNOWN: 0,
+    TRACE: 5,
+    DEBUG: 10,
+    INFO: 20,
+    WARN: 30,
+    ERROR: 40,
+    FATAL: 50,
+}
+
+#: Every known spelling, lower-cased, mapped to its canonical level.
+ALIASES: dict[str, str] = {
+    # trace / most verbose
+    "t": TRACE,
+    "trc": TRACE,
+    "trace": TRACE,
+    "verbose": TRACE,
+    "finest": TRACE,
+    "all": TRACE,
+    # debug
+    "d": DEBUG,
+    "dbg": DEBUG,
+    "debug": DEBUG,
+    "fine": DEBUG,
+    "finer": DEBUG,
+    "v": DEBUG,
+    # info
+    "i": INFO,
+    "inf": INFO,
+    "info": INFO,
+    "information": INFO,
+    "informational": INFO,
+    "notice": INFO,
+    "config": INFO,
+    # warn
+    "w": WARN,
+    "wrn": WARN,
+    "warn": WARN,
+    "warning": WARN,
+    "caution": WARN,
+    # error
+    "e": ERROR,
+    "err": ERROR,
+    "erro": ERROR,
+    "error": ERROR,
+    "severe": ERROR,
+    "failure": ERROR,
+    # fatal
+    "f": FATAL,
+    "ftl": FATAL,
+    "fatal": FATAL,
+    "crit": FATAL,
+    "critical": FATAL,
+    "panic": FATAL,
+    "pnic": FATAL,
+    "alert": FATAL,
+    "emerg": FATAL,
+    "emergency": FATAL,
+}
+
+#: Spellings used when a regex has to recognise a level inside free text,
+#: longest first so ``WARNING`` wins over ``WARN``.
+SPELLINGS: tuple[str, ...] = tuple(
+    sorted({alias for alias in ALIASES if len(alias) > 1}, key=lambda s: (-len(s), s))
+)
+
+
