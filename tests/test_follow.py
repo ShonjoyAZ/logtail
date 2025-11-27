@@ -146,3 +146,5 @@ class FollowerTests(FollowTestCase):
             Follower(self.path, chunk=0)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
