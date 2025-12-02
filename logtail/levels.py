@@ -113,3 +113,8 @@ def normalize_level(raw: str | None) -> str:
     return ALIASES.get(key, UNKNOWN)
 
 
+def is_known(level: str) -> bool:
+    """True when ``level`` is one of the canonical levels (not ``UNKNOWN``)."""
+    return normalize_level(level) != UNKNOWN
+
+
