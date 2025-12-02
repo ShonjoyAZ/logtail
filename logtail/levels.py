@@ -93,3 +93,23 @@ SPELLINGS: tuple[str, ...] = tuple(
 )
 
 
+def normalize_level(raw: str | None) -> str:
+    """Return the canonical level for ``raw``, or :data:`UNKNOWN`.
+
+    >>> normalize_level("warning")
+    'WARN'
+    >>> normalize_level(" SEVERE ")
+    'ERROR'
+    >>> normalize_level("banana")
+    'UNKNOWN'
+    """
+    if raw is None:
+        return UNKNOWN
+    key = raw.strip().strip("[]():.").lower()
+    if not key:
+        return UNKNOWN
+    if key.upper() in _SEVERITY:
+        return key.upper()
+    return ALIASES.get(key, UNKNOWN)
+
+
