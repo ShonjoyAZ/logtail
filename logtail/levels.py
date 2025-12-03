@@ -118,3 +118,8 @@ def is_known(level: str) -> bool:
     return normalize_level(level) != UNKNOWN
 
 
+def severity(level: str) -> int:
+    """Numeric severity of ``level``; unknown input scores ``0``."""
+    return _SEVERITY[normalize_level(level)]
+
+
