@@ -123,3 +123,8 @@ def severity(level: str) -> int:
     return _SEVERITY[normalize_level(level)]
 
 
+def canonical(level: str) -> str:
+    """Alias of :func:`normalize_level` that always returns a canonical name."""
+    return normalize_level(level)
+
+
