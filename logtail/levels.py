@@ -139,3 +139,8 @@ def at_least(level: str, minimum: str) -> bool:
     return severity(level) >= severity(minimum)
 
 
+def at_most(level: str, maximum: str) -> bool:
+    """True when ``level`` is no more severe than ``maximum``."""
+    return severity(level) <= severity(maximum)
+
+
