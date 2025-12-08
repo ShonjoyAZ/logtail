@@ -128,3 +128,14 @@ def canonical(level: str) -> str:
     return normalize_level(level)
 
 
+def at_least(level: str, minimum: str) -> bool:
+    """True when ``level`` is at least as severe as ``minimum``.
+
+    >>> at_least("ERROR", "warn")
+    True
+    >>> at_least("DEBUG", "warn")
+    False
+    """
+    return severity(level) >= severity(minimum)
+
+
