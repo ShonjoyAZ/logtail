@@ -144,3 +144,15 @@ def at_most(level: str, maximum: str) -> bool:
     return severity(level) <= severity(maximum)
 
 
+def parse_threshold(spec: str) -> str:
+    """Parse a single threshold such as ``warn`` or ``WARNING``.
+
+    Raises:
+        ValueError: when the spelling is not a known level.
+    """
+    level = normalize_level(spec)
+    if level == UNKNOWN:
+        raise ValueError(f"unknown log level: {spec!r}")
+    return level
+
+
