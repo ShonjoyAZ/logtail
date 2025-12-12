@@ -156,3 +156,19 @@ def parse_threshold(spec: str) -> str:
     return level
 
 
+def parse_level_set(spec: str) -> frozenset[str]:
+    """Parse a comma separated level list into canonical levels.
+
+    >>> sorted(parse_level_set("error, WARNING"))
+    ['ERROR', 'WARN']
+    """
+    levels: set[str] = set()
+    for chunk in spec.split(","):
+        chunk = chunk.strip()
+        if chunk:
+            levels.add(parse_threshold(chunk))
+    if not levels:
+        raise ValueError("no levels given")
+    return frozenset(levels)
+
+
