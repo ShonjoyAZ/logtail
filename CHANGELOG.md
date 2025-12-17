@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.0] - 2025-12-17
+
+- feat(levels): add is_known
+- feat(levels): add severity
+- feat(levels): add canonical
+- feat(levels): add at_least
+- feat(levels): add at_most
+- feat(levels): add parse_threshold
+- feat(levels): add parse_level_set
+- feat(levels): add parse_threshold_spec
+
 ## [1.0.0] - 2025-11-04
 
 - feat(filters): add parse_field_filter
