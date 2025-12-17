@@ -172,3 +172,8 @@ def parse_level_set(spec: str) -> frozenset[str]:
     return frozenset(levels)
 
 
+def parse_threshold_spec(spec: str) -> str:
+    """Parse a threshold that may carry a ``+`` suffix (``warn+``)."""
+    return parse_threshold(spec.rstrip("+"))
+
+
