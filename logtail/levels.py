@@ -187,3 +187,9 @@ def levels_from(minimum: str) -> tuple[str, ...]:
     return tuple(level for level in ORDER if _SEVERITY[level] >= floor)
 
 
+def sorted_levels(levels: Iterable[str]) -> list[str]:
+    """Sort level names by severity, quietest first, unknown names last."""
+    unique = {normalize_level(level) for level in levels}
+    return sorted(unique, key=lambda level: (_SEVERITY[level], level))
+
+
