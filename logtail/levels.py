@@ -177,3 +177,13 @@ def parse_threshold_spec(spec: str) -> str:
     return parse_threshold(spec.rstrip("+"))
 
 
+def levels_from(minimum: str) -> tuple[str, ...]:
+    """All canonical levels at or above ``minimum``, quietest first.
+
+    Raises:
+        ValueError: when ``minimum`` is not a known level.
+    """
+    floor = severity(parse_threshold(minimum))
+    return tuple(level for level in ORDER if _SEVERITY[level] >= floor)
+
+
