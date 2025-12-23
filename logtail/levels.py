@@ -193,3 +193,10 @@ def sorted_levels(levels: Iterable[str]) -> list[str]:
     return sorted(unique, key=lambda level: (_SEVERITY[level], level))
 
 
+def share(count: int, total: int) -> float:
+    """Percentage of ``total`` represented by ``count`` (0.0 when empty)."""
+    if total <= 0:
+        return 0.0
+    return count / total * 100.0
+
+
