@@ -200,3 +200,7 @@ def share(count: int, total: int) -> float:
     return count / total * 100.0
 
 
+def missing_levels(seen: Sequence[str]) -> list[str]:
+    """Canonical levels that do not appear in ``seen``."""
+    present = {normalize_level(level) for level in seen}
+    return [level for level in ORDER if level not in present]
