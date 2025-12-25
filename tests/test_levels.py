@@ -124,3 +124,5 @@ class SeverityTests(unittest.TestCase):
         self.assertEqual(share(0, 0), 0.0)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
