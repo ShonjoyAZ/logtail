@@ -75,3 +75,52 @@ class NormalizeTests(unittest.TestCase):
         self.assertFalse(is_known("nope"))
 
 
+class SeverityTests(unittest.TestCase):
+    def test_ordering_is_strictly_increasing(self) -> None:
+        scores = [severity(level) for level in ORDER]
+        self.assertEqual(scores, sorted(scores))
+        self.assertEqual(len(set(scores)), len(ORDER))
+
+    def test_unknown_is_below_everything(self) -> None:
+        self.assertLess(severity(UNKNOWN), severity(TRACE))
+        self.assertEqual(severity(UNKNOWN), 0)
+
+    def test_at_least(self) -> None:
+        self.assertTrue(at_least(ERROR, WARN))
+        self.assertTrue(at_least(WARN, "warning"))
+        self.assertFalse(at_least(INFO, WARN))
+        self.assertFalse(at_least(UNKNOWN, TRACE))
+
+    def test_at_most(self) -> None:
+        self.assertTrue(at_most(DEBUG, INFO))
+        self.assertFalse(at_most(ERROR, INFO))
+
+    def test_threshold_parsing(self) -> None:
+        self.assertEqual(parse_threshold("WARNING"), WARN)
+        self.assertEqual(parse_threshold_spec("warn+"), WARN)
+        with self.assertRaises(ValueError):
+            parse_threshold("chatty")
+
+    def test_level_set_parsing(self) -> None:
+        self.assertEqual(parse_level_set("error, WARNING"), frozenset({ERROR, WARN}))
+        self.assertEqual(parse_level_set("fatal"), frozenset({FATAL}))
+        with self.assertRaises(ValueError):
+            parse_level_set("error,nonsense")
+        with self.assertRaises(ValueError):
+            parse_level_set(" , ")
+
+    def test_levels_from(self) -> None:
+        self.assertEqual(levels_from(WARN), (WARN, ERROR, FATAL))
+        with self.assertRaises(ValueError):
+            levels_from("banana")
+        self.assertEqual(len(levels_from(TRACE)), len(ORDER))
+
+    def test_sorted_and_missing(self) -> None:
+        self.assertEqual(sorted_levels(["ERROR", "info", "warn"]), [INFO, WARN, ERROR])
+        self.assertEqual(missing_levels([INFO, WARN]), [TRACE, "DEBUG", ERROR, FATAL])
+
+    def test_share(self) -> None:
+        self.assertEqual(share(1, 4), 25.0)
+        self.assertEqual(share(0, 0), 0.0)
+
+
