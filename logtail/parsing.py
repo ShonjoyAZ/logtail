@@ -1,0 +1,124 @@
+"""Turn a raw log line into a :class:`LogRecord`.
+
+A line is either a JSON object (``{"level": "warn", ...}``) or free text
+(``2026-02-11T09:00:02Z WARN disk almost full``).  Everything here is
+best-effort: a line that cannot be understood is still returned, with
+``malformed=True``, so a single bad line never kills a stream.
+
+Timestamp extraction tries, in order:
+
+1. a JSON value under ``timestamp``/``time``/``ts``/``@timestamp``/... ,
+2. an ISO-8601 prefix (``2026-02-11T09:00:02.123Z``),
+3. an Apache access-log stamp (``11/Feb/2026:09:00:02 +0000``),
+4. a syslog stamp without a year (``Feb 11 09:00:02``),
+5. a bare ``YYYY-MM-DD`` date,
+6. a numeric epoch in seconds, milliseconds, microseconds or nanoseconds.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+
+from .levels import SPELLINGS, UNKNOWN, normalize_level
+
+NO_MESSAGE = "(no message)"
+
+#: JSON keys that commonly carry the level, in priority order.
+LEVEL_KEYS: tuple[str, ...] = (
+    "level",
+    "lvl",
+    "severity",
+    "levelname",
+    "log.level",
+    "loglevel",
+    "log_level",
+)
+
+#: JSON keys that commonly carry the timestamp, in priority order.
+TIME_KEYS: tuple[str, ...] = (
+    "timestamp",
+    "time",
+    "ts",
+    "@timestamp",
+    "datetime",
+    "date",
+    "eventTime",
+    "event_time",
+    "created_at",
+    "logged_at",
+)
+
+#: JSON keys that commonly carry the human readable message.
+MESSAGE_KEYS: tuple[str, ...] = (
+    "message",
+    "msg",
+    "event",
+    "text",
+    "body",
+    "log",
+    "short_message",
+)
+
+#: Python ``logging`` numeric levels and their canonical counterparts.
+NUMERIC_LEVELS: dict[int, str] = {
+    0: "FATAL",
+    5: "TRACE",
+    10: "DEBUG",
+    20: "INFO",
+    30: "WARN",
+    40: "ERROR",
+    50: "FATAL",
+    60: "FATAL",
+}
+
+LEVEL_RE = re.compile(
+    r"(?<![A-Za-z0-9])(" + "|".join(SPELLINGS) + r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+UPPER_LEVEL_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]{1,11}(?![A-Za-z0-9])")
+
+ISO_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})?"
+)
+DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+APACHE_RE = re.compile(
+    r"(\d{2})/([A-Za-z]{3})/(\d{4}):(\d{2}):(\d{2}):(\d{2})(?:\s*([+-]\d{4}))?"
+)
+SYSLOG_RE = re.compile(r"^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})")
+EPOCH_RE = re.compile(r"^-?\d{9,19}(?:\.\d{1,9})?$")
+WORD_RE = re.compile(r"\S+")
+
+_MONTHS = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+
+_PLAIN_FORMATS: tuple[str, ...] = (
+    "%Y-%m-%d %H:%M:%S,%f",
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y/%m/%d %H:%M:%S",
+    "%d/%m/%Y %H:%M:%S",
+    "%a %b %d %H:%M:%S %Y",
+    "%Y-%m-%d %H:%M",
+)
+
+_SPAN_START = 1_000_000_000  # 2001-09-09, below this an epoch is probably not a time
+_SPAN_END = 4_102_444_800  # 2100-01-01
+
+
