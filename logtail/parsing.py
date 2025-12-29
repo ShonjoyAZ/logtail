@@ -122,3 +122,41 @@ _SPAN_START = 1_000_000_000  # 2001-09-09, below this an epoch is probably not a
 _SPAN_END = 4_102_444_800  # 2100-01-01
 
 
+@dataclass(frozen=True, slots=True)
+class LogRecord:
+    """One parsed log line."""
+
+    line_no: int
+    raw: str
+    message: str = NO_MESSAGE
+    level: str = UNKNOWN
+    timestamp: datetime | None = None
+    fields: Mapping[str, Any] = field(default_factory=dict)
+    is_json: bool = False
+    malformed: bool = False
+
+    def field(self, key: str) -> Any:
+        """Look up a (possibly dotted) field, returning ``None`` when absent."""
+        value = _lookup(self.fields, key)
+        return None if value is _MISSING else value
+
+    def has_field(self, key: str) -> bool:
+        """True when the dotted field exists in the JSON payload."""
+        return _lookup(self.fields, key) is not _MISSING
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready view of the record."""
+        return {
+            "line": self.line_no,
+            "level": self.level,
+            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
+            "message": self.message,
+            "json": self.is_json,
+            "malformed": self.malformed,
+            "fields": dict(self.fields),
+        }
+
+
+_MISSING = object()
+
+
