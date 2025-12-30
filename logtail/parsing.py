@@ -170,3 +170,12 @@ def _lookup(fields: Mapping[str, Any], key: str) -> Any:
     return current
 
 
+def pick(fields: Mapping[str, Any], keys: Iterable[str]) -> Any:
+    """First non-``None`` value among ``keys`` in ``fields`` (dotted keys work)."""
+    for key in keys:
+        value = _lookup(fields, key)
+        if value is not _MISSING and value is not None:
+            return value
+    return None
+
+
