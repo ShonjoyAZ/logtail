@@ -186,3 +186,22 @@ def to_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+def _from_epoch(number: float) -> datetime | None:
+    """Interpret ``number`` as an epoch in s, ms, µs or ns."""
+    magnitude = abs(number)
+    if magnitude > 1e17:
+        seconds = number / 1e9
+    elif magnitude > 1e14:
+        seconds = number / 1e6
+    elif magnitude > 1e11:
+        seconds = number / 1e3
+    else:
+        seconds = number
+    if not (_SPAN_START <= seconds < _SPAN_END):
+        return None
+    try:
+        return datetime.fromtimestamp(seconds, tz=UTC)
+    except (OverflowError, OSError, ValueError):  # pragma: no cover - platform edges
+        return None
+
+
