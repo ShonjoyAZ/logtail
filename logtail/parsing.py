@@ -179,3 +179,10 @@ def pick(fields: Mapping[str, Any], keys: Iterable[str]) -> Any:
     return None
 
 
+def to_utc(value: datetime) -> datetime:
+    """Normalise a datetime: naive values are assumed UTC, aware ones converted."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
