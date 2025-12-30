@@ -205,3 +205,18 @@ def _from_epoch(number: float) -> datetime | None:
         return None
 
 
+def _iso(text: str) -> datetime | None:
+    """Parse an ISO-like timestamp, tolerating ``Z`` and comma fractions."""
+    candidate = text.strip().strip("[](),;\"'")
+    if not candidate:
+        return None
+    candidate = candidate.replace(",", ".")
+    if candidate.endswith(("Z", "z")):
+        candidate = candidate[:-1] + "+00:00"
+    candidate = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", candidate)
+    try:
+        return to_utc(datetime.fromisoformat(candidate))
+    except ValueError:
+        return None
+
+
