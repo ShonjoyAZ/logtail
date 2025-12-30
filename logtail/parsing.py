@@ -160,3 +160,13 @@ class LogRecord:
 _MISSING = object()
 
 
+def _lookup(fields: Mapping[str, Any], key: str) -> Any:
+    """Walk a dotted ``key`` through nested mappings; ``_MISSING`` when absent."""
+    current: Any = fields
+    for part in key.split("."):
+        if not isinstance(current, Mapping) or part not in current:
+            return _MISSING
+        current = current[part]
+    return current
+
+
