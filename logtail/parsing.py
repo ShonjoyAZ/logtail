@@ -220,3 +220,22 @@ def _iso(text: str) -> datetime | None:
         return None
 
 
+def _apache(match: re.Match[str]) -> datetime | None:
+    """``11/Feb/2026:09:00:02 +0000`` / ``11/Feb/2026:09:00:02``."""
+    day, month, year, hour, minute, second, offset = match.groups()
+    month_number = _MONTHS.get(month.lower())
+    if month_number is None:
+        return None
+    try:
+        moment = datetime(
+            int(year), month_number, int(day), int(hour), int(minute), int(second)
+        )
+    except ValueError:
+        return None
+    if not offset:
+        return to_utc(moment)
+    sign = 1 if offset[0] == "+" else -1
+    zone = timezone(sign * timedelta(hours=int(offset[1:3]), minutes=int(offset[3:5])))
+    return to_utc(moment.replace(tzinfo=zone))
+
+
