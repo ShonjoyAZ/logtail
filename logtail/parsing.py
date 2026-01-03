@@ -239,3 +239,21 @@ def _apache(match: re.Match[str]) -> datetime | None:
     return to_utc(moment.replace(tzinfo=zone))
 
 
+def _syslog(match: re.Match[str], default_year: int | None) -> datetime | None:
+    month, day, hour, minute, second = match.groups()
+    month_number = _MONTHS.get(month.lower())
+    if month_number is None or default_year is None:
+        return None
+    try:
+        return datetime(
+            default_year,
+            month_number,
+            int(day),
+            int(hour),
+            int(minute),
+            int(second),
+        )
+    except ValueError:
+        return None
+
+
