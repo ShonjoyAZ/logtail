@@ -257,3 +257,27 @@ def _syslog(match: re.Match[str], default_year: int | None) -> datetime | None:
         return None
 
 
+def _from_value(value: Any, default_year: int | None) -> datetime | None:
+    """Best-effort conversion of a JSON timestamp value."""
+    if isinstance(value, datetime):
+        return to_utc(value)
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return _from_epoch(float(value))
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        if EPOCH_RE.match(text):
+            return _from_epoch(float(text))
+        parsed = _iso(text)
+        if parsed is not None:
+            return parsed
+        apache = APACHE_RE.search(text)
+        if apache:
+            return _apache(apache)
+        return _parse_with_formats(text)
+    return None
+
+
