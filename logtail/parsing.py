@@ -281,3 +281,21 @@ def _from_value(value: Any, default_year: int | None) -> datetime | None:
     return None
 
 
+def _parse_with_formats(text: str) -> datetime | None:
+    """Try the hand-written formats, then syslog and bare dates."""
+    for fmt in _PLAIN_FORMATS:
+        try:
+            return datetime.strptime(text.strip("[]"), fmt)
+        except ValueError:
+            continue
+    syslog = SYSLOG_RE.match(text)
+    if syslog and syslog.start() == 0:
+        return _syslog(syslog, None)
+    date_only = DATE_RE.search(text)
+    if date_only:
+        parsed = _iso(date_only.group())
+        if parsed is not None:
+            return parsed
+    return None
+
+
