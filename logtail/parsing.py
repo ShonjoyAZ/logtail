@@ -340,3 +340,17 @@ def extract_timestamp(
     return None
 
 
+def _level_token(text: str) -> tuple[str, tuple[int, int]] | None:
+    """First level-looking token in ``text`` and the span it occupies."""
+    for match in list(WORD_RE.finditer(text))[:4]:
+        token = match.group()
+        candidate = normalize_level(token.rsplit("=", 1)[-1])
+        if candidate != UNKNOWN:
+            return candidate, match.span()
+    for match in UPPER_LEVEL_RE.finditer(text):
+        candidate = normalize_level(match.group())
+        if candidate != UNKNOWN:
+            return candidate, match.span()
+    return None
+
+
