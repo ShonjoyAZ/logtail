@@ -299,3 +299,44 @@ def _parse_with_formats(text: str) -> datetime | None:
     return None
 
 
+def extract_timestamp(
+    text: str,
+    fields: Mapping[str, Any] | None = None,
+    *,
+    default_year: int | None = None,
+) -> datetime | None:
+    """Find a timestamp in JSON fields or in the raw text.
+
+    ``default_year`` fills the missing year of syslog stamps; pass it
+    explicitly when determinism matters.
+    """
+    if fields:
+        value = pick(fields, TIME_KEYS)
+        parsed = _from_value(value, default_year) if value is not None else None
+        if parsed is not None:
+            return parsed
+
+    iso_match = ISO_RE.search(text)
+    if iso_match:
+        parsed = _iso(iso_match.group())
+        if parsed is not None:
+            return parsed
+
+    apache_match = APACHE_RE.search(text)
+    if apache_match:
+        parsed = _apache(apache_match)
+        if parsed is not None:
+            return parsed
+
+    syslog_match = SYSLOG_RE.match(text.lstrip("["))
+    if syslog_match:
+        parsed = _syslog(syslog_match, default_year)
+        if parsed is not None:
+            return parsed
+
+    date_only = DATE_RE.search(text)
+    if date_only:
+        return _iso(date_only.group())
+    return None
+
+
