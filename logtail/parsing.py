@@ -354,3 +354,23 @@ def _level_token(text: str) -> tuple[str, tuple[int, int]] | None:
     return None
 
 
+def extract_level(
+    text: str,
+    fields: Mapping[str, Any] | None = None,
+) -> str:
+    """Find a canonical level in JSON fields or in the raw text."""
+    if fields:
+        value = pick(fields, LEVEL_KEYS)
+        if isinstance(value, bool):
+            level = UNKNOWN
+        elif isinstance(value, (int, float)):
+            level = NUMERIC_LEVELS.get(int(value), UNKNOWN)
+        else:
+            level = normalize_level(str(value)) if value is not None else UNKNOWN
+        if level != UNKNOWN:
+            return level
+
+    token = _level_token(text)
+    return token[0] if token else UNKNOWN
+
+
