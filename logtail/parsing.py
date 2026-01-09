@@ -374,3 +374,9 @@ def extract_level(
     return token[0] if token else UNKNOWN
 
 
+def _level_span(text: str) -> tuple[int, int] | None:
+    """Span of the level token reported by :func:`extract_level`, if any."""
+    token = _level_token(text)
+    return token[1] if token else None
+
+
