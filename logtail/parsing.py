@@ -380,3 +380,17 @@ def _level_span(text: str) -> tuple[int, int] | None:
     return token[1] if token else None
 
 
+def _clean_message(text: str) -> str:
+    """Remove timestamps and level tokens, then tidy separators."""
+    cleaned = ISO_RE.sub(" ", text)
+    apache = APACHE_RE.search(cleaned)
+    if apache:
+        cleaned = cleaned[: apache.start()] + " " + cleaned[apache.end() :]
+    syslog = SYSLOG_RE.match(cleaned.lstrip("["))
+    if syslog:
+        cleaned = cleaned.replace(syslog.group(0), " ", 1)
+    cleaned = re.sub(r"\[\s*\]", " ", cleaned)
+    cleaned = re.sub(r"^\s*[-|:;\s]*", "", cleaned)
+    return " ".join(cleaned.split()).strip(" -|:;")
+
+
