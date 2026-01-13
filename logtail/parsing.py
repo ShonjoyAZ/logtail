@@ -422,3 +422,15 @@ def extract_message(
     return NO_MESSAGE if is_json else (text.strip() or NO_MESSAGE)
 
 
+def detect_format(line: str) -> str:
+    """Return ``"json"`` when the line is a JSON object, else ``"plain"``."""
+    stripped = line.strip().lstrip("\ufeff")
+    if not stripped.startswith("{"):
+        return "plain"
+    try:
+        value = json.loads(stripped)
+    except (json.JSONDecodeError, ValueError):
+        return "plain"
+    return "json" if isinstance(value, dict) else "plain"
+
+
