@@ -394,3 +394,31 @@ def _clean_message(text: str) -> str:
     return " ".join(cleaned.split()).strip(" -|:;")
 
 
+def extract_message(
+    text: str,
+    fields: Mapping[str, Any] | None = None,
+    *,
+    is_json: bool = False,
+) -> str:
+    """Human readable message for the line."""
+    if fields:
+        value = pick(fields, MESSAGE_KEYS)
+        if value is not None and not isinstance(value, (dict, list)):
+            message = str(value).strip()
+            if message:
+                return message
+        elif isinstance(value, (dict, list)):
+            return json.dumps(value, sort_keys=True, separators=(",", ":"))
+        return NO_MESSAGE
+
+    span = _level_span(text)
+    working = text
+    if span is not None:
+        start, end = span
+        working = working[:start] + " " + working[end:]
+    message = _clean_message(working)
+    if message:
+        return message
+    return NO_MESSAGE if is_json else (text.strip() or NO_MESSAGE)
+
+
