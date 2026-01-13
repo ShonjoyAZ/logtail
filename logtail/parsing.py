@@ -434,3 +434,47 @@ def detect_format(line: str) -> str:
     return "json" if isinstance(value, dict) else "plain"
 
 
+def parse_line(
+    line: str,
+    line_no: int = 0,
+    *,
+    default_year: int | None = None,
+) -> LogRecord:
+    """Parse one line; never raises for malformed input."""
+    raw = line.rstrip("\r\n").lstrip("\ufeff")
+    if not raw.strip():
+        return LogRecord(
+            line_no=line_no,
+            raw=raw,
+            message=NO_MESSAGE,
+            level=UNKNOWN,
+            timestamp=None,
+            is_json=False,
+            malformed=True,
+        )
+
+    payload: Mapping[str, Any] | None = None
+    if detect_format(raw) == "json":
+        try:
+            loaded = json.loads(raw)
+        except (json.JSONDecodeError, ValueError):
+            loaded = None
+        if isinstance(loaded, dict):
+            payload = loaded
+
+    timestamp = extract_timestamp(raw, payload, default_year=default_year)
+    level = extract_level(raw, payload)
+    message = extract_message(raw, payload, is_json=payload is not None)
+    malformed = payload is None and timestamp is None and level == UNKNOWN
+    return LogRecord(
+        line_no=line_no,
+        raw=raw,
+        message=message,
+        level=level,
+        timestamp=timestamp,
+        fields=dict(payload) if payload is not None else {},
+        is_json=payload is not None,
+        malformed=malformed,
+    )
+
+
