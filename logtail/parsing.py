@@ -478,3 +478,12 @@ def parse_line(
     )
 
 
+def parse_lines(
+    lines: Iterable[str],
+    *,
+    default_year: int | None = None,
+    start: int = 1,
+) -> Iterator[LogRecord]:
+    """Parse every line in ``lines``, numbering from ``start``."""
+    for offset, line in enumerate(lines):
+        yield parse_line(line, start + offset, default_year=default_year)
