@@ -21,3 +21,7 @@ from logtail.parsing import (
 YEAR = 2026
 
 
+def iso(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
