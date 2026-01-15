@@ -39,3 +39,56 @@ class DetectFormatTests(unittest.TestCase):
         self.assertEqual(detect_format('\ufeff{"a": 1}'), "json")
 
 
+class TimestampTests(unittest.TestCase):
+    def test_iso_with_z(self) -> None:
+        self.assertEqual(extract_timestamp("2026-02-11T09:00:01Z INFO x"), iso("2026-02-11T09:00:01Z"))
+
+    def test_iso_with_offset(self) -> None:
+        moment = extract_timestamp("2026-02-11T09:00:01+02:00 WARN x")
+        self.assertIsNotNone(moment)
+        self.assertEqual(moment.tzinfo, UTC)
+        self.assertEqual(moment.hour, 7)
+
+    def test_comma_fraction_and_space_separator(self) -> None:
+        self.assertEqual(
+            extract_timestamp("2026-02-11 09:00:06,123 CRITICAL boom"),
+            datetime(2026, 2, 11, 9, 0, 6, 123_000, tzinfo=UTC),
+        )
+
+    def test_json_timestamp_keys(self) -> None:
+        for key in ("timestamp", "time", "ts", "@timestamp", "eventTime"):
+            with self.subTest(key=key):
+                fields = {key: "2026-02-11T09:00:01Z", "msg": "x"}
+                self.assertEqual(extract_timestamp("{}", fields), iso("2026-02-11T09:00:01Z"))
+
+    def test_json_epoch_seconds_millis_and_float(self) -> None:
+        seconds = 1_770_800_408
+        expected = datetime.fromtimestamp(seconds, tz=UTC)
+        self.assertEqual(extract_timestamp("", {"ts": seconds}), expected)
+        self.assertEqual(extract_timestamp("", {"ts": seconds * 1000}), expected)
+        self.assertEqual(extract_timestamp("", {"ts": float(seconds) + 0.5}).second, 8)
+        self.assertEqual(extract_timestamp("", {"ts": seconds * 1_000_000}), expected)
+
+    def test_epoch_rejects_implausible_numbers(self) -> None:
+        self.assertIsNone(extract_timestamp("", {"ts": 12}))
+        self.assertIsNone(extract_timestamp("", {"ts": 99_999_999_999_999_999}))
+
+    def test_epoch_ignores_booleans(self) -> None:
+        self.assertIsNone(extract_timestamp("", {"ts": True}))
+
+    def test_apache_access_log(self) -> None:
+        moment = extract_timestamp('127.0.0.1 - - [11/Feb/2026:09:00:04 +0000] "GET / HTTP/1.1"')
+        self.assertEqual(moment, datetime(2026, 2, 11, 9, 0, 4, tzinfo=UTC))
+
+    def test_syslog_needs_a_year(self) -> None:
+        text = "Feb 11 09:00:03 host app: boom"
+        self.assertEqual(extract_timestamp(text, default_year=YEAR), datetime(2026, 2, 11, 9, 0, 3))
+        self.assertIsNone(extract_timestamp(text))
+
+    def test_date_only(self) -> None:
+        self.assertEqual(extract_timestamp("2026-02-11 INFO start"), iso("2026-02-11T00:00:00Z"))
+
+    def test_no_timestamp(self) -> None:
+        self.assertIsNone(extract_timestamp("nothing to see here"))
+
+
