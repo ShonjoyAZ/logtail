@@ -25,3 +25,17 @@ def iso(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
+class DetectFormatTests(unittest.TestCase):
+    def test_json_object(self) -> None:
+        self.assertEqual(detect_format('{"a": 1}'), "json")
+
+    def test_plain_and_broken_json(self) -> None:
+        self.assertEqual(detect_format("just text"), "plain")
+        self.assertEqual(detect_format('{"a": '), "plain")
+        self.assertEqual(detect_format("[1, 2, 3]"), "plain")
+        self.assertEqual(detect_format("   "), "plain")
+
+    def test_bom_is_ignored(self) -> None:
+        self.assertEqual(detect_format('\ufeff{"a": 1}'), "json")
+
+
