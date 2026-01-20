@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logtail"
-version = "1.1.0"
+version = "1.2.0"
 description = "Terminal log aggregator: stream JSON or plain-text logs, filter them, and print live statistics"
 readme = "README.md"
 requires-python = ">=3.11"
