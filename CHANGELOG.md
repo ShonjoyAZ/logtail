@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.0] - 2026-01-20
+
+- feat(parsing): add extract_message
+- feat(parsing): add detect_format
+- feat(parsing): add parse_line
+- feat(parsing): add parse_lines
+- test: extend parsing suite
+- test: cover iso
+- test: cover DetectFormatTests
+- test: cover TimestampTests
+
 ## [1.1.0] - 2025-12-17
 
 - feat(levels): add is_known
