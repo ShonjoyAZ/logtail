@@ -92,3 +92,31 @@ class TimestampTests(unittest.TestCase):
         self.assertIsNone(extract_timestamp("nothing to see here"))
 
 
+class LevelTests(unittest.TestCase):
+    def test_text_levels(self) -> None:
+        self.assertEqual(extract_level("2026-02-11T09:00:01Z WARN disk"), WARN)
+        self.assertEqual(extract_level("[2026-02-11 09:00:07] [INFO] warm"), INFO)
+        self.assertEqual(extract_level("level=error msg=x"), ERROR)
+
+    def test_java_and_go_spellings(self) -> None:
+        self.assertEqual(extract_level("2026-02-11 09:00:00 SEVERE broken"), ERROR)
+        self.assertEqual(extract_level("2026-02-11 09:00:00 panic recovered"), FATAL)
+
+    def test_json_level_keys(self) -> None:
+        self.assertEqual(extract_level("{}", {"level": "warning"}), WARN)
+        self.assertEqual(extract_level("{}", {"severity": "ERR"}), ERROR)
+        self.assertEqual(extract_level("{}", {"levelname": "DEBUG"}), DEBUG)
+
+    def test_numeric_python_levels(self) -> None:
+        self.assertEqual(extract_level("{}", {"level": 10}), DEBUG)
+        self.assertEqual(extract_level("{}", {"level": 40}), ERROR)
+        self.assertEqual(extract_level("{}", {"level": 25}), UNKNOWN)
+
+    def test_dotted_json_level(self) -> None:
+        self.assertEqual(extract_level("{}", {"log": {"level": "error"}}), ERROR)
+
+    def test_unknown_when_absent(self) -> None:
+        self.assertEqual(extract_level("nothing here"), UNKNOWN)
+        self.assertEqual(extract_level("{}", {}), UNKNOWN)
+
+
