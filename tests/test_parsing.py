@@ -213,3 +213,5 @@ class ParseLineTests(unittest.TestCase):
             record.level = INFO  # type: ignore[misc]
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
