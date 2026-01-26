@@ -145,3 +145,71 @@ class MessageTests(unittest.TestCase):
         )
 
 
+class ParseLineTests(unittest.TestCase):
+    def test_plain_record(self) -> None:
+        record = parse_line("2026-02-11T09:00:01Z INFO started", 7, default_year=YEAR)
+        self.assertEqual(record.line_no, 7)
+        self.assertEqual(record.level, INFO)
+        self.assertEqual(record.message, "started")
+        self.assertEqual(record.timestamp, iso("2026-02-11T09:00:01Z"))
+        self.assertFalse(record.is_json)
+        self.assertFalse(record.malformed)
+
+    def test_json_record(self) -> None:
+        line = json.dumps(
+            {
+                "timestamp": "2026-02-11T09:00:02.250Z",
+                "level": "warning",
+                "message": "disk almost full",
+                "disk": "/dev/sda1",
+            }
+        )
+        record = parse_line(line, 1)
+        self.assertTrue(record.is_json)
+        self.assertEqual(record.level, WARN)
+        self.assertEqual(record.message, "disk almost full")
+        self.assertEqual(record.field("disk"), "/dev/sda1")
+        self.assertTrue(record.has_field("disk"))
+        self.assertFalse(record.has_field("nope"))
+
+    def test_nested_field_lookup(self) -> None:
+        record = parse_line('{"log": {"level": "error"}, "msg": "down"}')
+        self.assertEqual(record.level, ERROR)
+        self.assertEqual(record.field("log.level"), "error")
+        self.assertIsNone(record.field("log.missing"))
+
+    def test_malformed_lines_are_tolerated(self) -> None:
+        for line in ('{"broken": ', "total garbage", "", "   "):
+            with self.subTest(line=line):
+                record = parse_line(line)
+                self.assertTrue(record.malformed)
+                self.assertEqual(record.level, UNKNOWN)
+                self.assertIsNone(record.timestamp)
+
+    def test_json_without_level_or_time_is_not_malformed(self) -> None:
+        record = parse_line('{"msg": "hello", "x": 1}')
+        self.assertFalse(record.malformed)
+        self.assertTrue(record.is_json)
+        self.assertEqual(record.level, UNKNOWN)
+
+    def test_bom_is_stripped(self) -> None:
+        record = parse_line('\ufeff{"level":"info","msg":"x"}')
+        self.assertTrue(record.is_json)
+
+    def test_to_dict_is_json_serialisable(self) -> None:
+        record = parse_line('{"timestamp":"2026-02-11T09:00:02Z","level":"info","msg":"x","n":1}')
+        payload = json.loads(json.dumps(record.to_dict()))
+        self.assertEqual(payload["level"], INFO)
+        self.assertEqual(payload["timestamp"], "2026-02-11T09:00:02+00:00")
+        self.assertEqual(payload["fields"]["n"], 1)
+
+    def test_parse_lines_numbers_from_start(self) -> None:
+        records = list(parse_lines(["a", "b", "c"], start=10))
+        self.assertEqual([record.line_no for record in records], [10, 11, 12])
+
+    def test_record_is_immutable(self) -> None:
+        record = LogRecord(line_no=1, raw="x")
+        with self.assertRaises(Exception):
+            record.level = INFO  # type: ignore[misc]
+
+
