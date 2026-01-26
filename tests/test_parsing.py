@@ -120,3 +120,28 @@ class LevelTests(unittest.TestCase):
         self.assertEqual(extract_level("{}", {}), UNKNOWN)
 
 
+class MessageTests(unittest.TestCase):
+    def test_plain_message_drops_time_and_level(self) -> None:
+        self.assertEqual(
+            extract_message("2026-02-11T09:00:01Z INFO  service started pid=1"),
+            "service started pid=1",
+        )
+        self.assertEqual(extract_message("2026-02-11T09:00:05Z WARN - retrying"), "retrying")
+
+    def test_json_message_keys(self) -> None:
+        self.assertEqual(extract_message("", {"msg": "hello"}), "hello")
+        self.assertEqual(extract_message("", {"message": "hello"}), "hello")
+
+    def test_json_structured_message_is_serialised(self) -> None:
+        self.assertEqual(extract_message("", {"message": {"a": 1}}), '{"a":1}')
+
+    def test_json_without_message_uses_fallback(self) -> None:
+        self.assertEqual(extract_message("{}", {"a": 1}, is_json=True), NO_MESSAGE)
+
+    def test_syslog_message(self) -> None:
+        self.assertEqual(
+            extract_message("Feb 11 09:00:03 host app[123]: ERROR failed"),
+            "host app[123]: failed",
+        )
+
+
