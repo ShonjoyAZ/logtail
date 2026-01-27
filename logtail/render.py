@@ -38,3 +38,40 @@ MAX_WIDTH = 200
 MAX_TIMELINE_BARS = 20
 
 
+class Palette:
+    """ANSI colour helper that can be switched off entirely."""
+
+    def __init__(self, enabled: bool = True) -> None:
+        self.enabled = enabled
+
+    def paint(self, code: str, text: str) -> str:
+        """Wrap ``text`` in an ANSI code when colour is enabled."""
+        if not self.enabled or not code:
+            return text
+        return f"\x1b[{code}m{text}{RESET}"
+
+    def level(self, level: str, text: str | None = None) -> str:
+        """Colour a level name (or any text) with that level's colour."""
+        return self.paint(LEVEL_CODES.get(level, "0"), text if text is not None else level)
+
+    def bold(self, text: str) -> str:
+        """Bold text."""
+        return self.paint("1", text)
+
+    def dim(self, text: str) -> str:
+        """Dim text, used for headers and hints."""
+        return self.paint("2", text)
+
+    def good(self, text: str) -> str:
+        """Green text."""
+        return self.paint("32", text)
+
+    def warn(self, text: str) -> str:
+        """Yellow text."""
+        return self.paint("33", text)
+
+    def bad(self, text: str) -> str:
+        """Red text."""
+        return self.paint("31", text)
+
+
