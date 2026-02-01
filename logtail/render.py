@@ -97,3 +97,11 @@ def truncate(text: str, width: int) -> str:
     return plain[: width - 1] + "…"
 
 
+def pad(text: str, width: int, *, right: bool = False) -> str:
+    """Pad ``text`` to ``width`` visible characters."""
+    gap = max(0, width - visible_width(text))
+    if right:
+        return " " * gap + truncate(text, width)
+    return truncate(text, width) + " " * gap
+
+
