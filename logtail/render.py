@@ -105,3 +105,15 @@ def pad(text: str, width: int, *, right: bool = False) -> str:
     return truncate(text, width) + " " * gap
 
 
+def resolve_width(
+    explicit: int | None,
+    *,
+    default: int = 100,
+    minimum: int = MIN_WIDTH,
+    maximum: int = MAX_WIDTH,
+) -> int:
+    """Width to render at: explicit value, else the terminal, clamped."""
+    width = explicit if explicit else shutil.get_terminal_size((default, 24)).columns
+    return max(minimum, min(maximum, int(width)))
+
+
