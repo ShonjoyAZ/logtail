@@ -75,3 +75,8 @@ class Palette:
         return self.paint("31", text)
 
 
+def strip_ansi(text: str) -> str:
+    """Remove ANSI escape sequences."""
+    return ANSI_RE.sub("", text)
+
+
