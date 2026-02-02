@@ -117,3 +117,14 @@ def resolve_width(
     return max(minimum, min(maximum, int(width)))
 
 
+def bar(value: float, maximum: float, width: int = 20) -> str:
+    """A proportional bar, empty when ``value`` is zero."""
+    if width <= 0:
+        return ""
+    if maximum <= 0 or value <= 0:
+        return BAR_EMPTY * width
+    filled = max(1, round(value / maximum * width))
+    filled = min(width, filled)
+    return BAR_FULL * filled + BAR_EMPTY * (width - filled)
+
+
