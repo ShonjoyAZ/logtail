@@ -128,3 +128,16 @@ def bar(value: float, maximum: float, width: int = 20) -> str:
     return BAR_FULL * filled + BAR_EMPTY * (width - filled)
 
 
+def _column_widths(headers: Sequence[str], rows: Sequence[Sequence[str]], limit: int) -> list[int]:
+    widths = [visible_width(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], visible_width(cell))
+    while sum(widths) + 2 * (len(widths) - 1) > limit:
+        widest = max(range(len(widths)), key=lambda index: widths[index])
+        if widths[widest] <= 4:
+            break
+        widths[widest] -= 1
+    return widths
+
+
