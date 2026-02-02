@@ -141,3 +141,32 @@ def _column_widths(headers: Sequence[str], rows: Sequence[Sequence[str]], limit:
     return widths
 
 
+def table(
+    headers: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    *,
+    width: int = 100,
+    align_right: Iterable[int] = (),
+    palette: Palette | None = None,
+    separator: bool = True,
+) -> str:
+    """Left-aligned table with an underline header, shrunk to fit ``width``."""
+    palette = palette or Palette(False)
+    right = set(align_right)
+    widths = _column_widths(headers, rows, width)
+    last = len(widths) - 1
+
+    def cell(text: str, index: int) -> str:
+        if index == last:
+            return truncate(text, widths[index])
+        return pad(text, widths[index], right=index in right)
+
+    header = "  ".join(cell(name, index) for index, name in enumerate(headers))
+    lines = [palette.bold(header)]
+    if separator:
+        lines.append(palette.dim("  ".join("─" * widths[index] for index in range(len(widths)))))
+    for row in rows:
+        lines.append("  ".join(cell(text, index) for index, text in enumerate(row)))
+    return "\n".join(lines)
+
+
