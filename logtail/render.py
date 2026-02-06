@@ -170,3 +170,10 @@ def table(
     return "\n".join(lines)
 
 
+def section(title: str, palette: Palette | None = None, *, width: int = 44) -> str:
+    """A dim section heading, padded to ``width``."""
+    palette = palette or Palette(False)
+    prefix = f"── {title} "
+    return palette.dim(prefix + "─" * max(2, width - len(prefix)))
+
+
