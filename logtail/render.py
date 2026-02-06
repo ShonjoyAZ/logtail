@@ -192,3 +192,11 @@ def render_header(
     return palette.bold("logtail") + prefix + truncate(origin, room)
 
 
+def format_timestamp(moment: datetime) -> str:
+    """``2026-02-11 09:00:01`` (milliseconds when present, no offset)."""
+    text = moment.strftime("%Y-%m-%d %H:%M:%S")
+    if moment.microsecond:
+        text += f".{moment.microsecond // 1000:03d}"
+    return text
+
+
