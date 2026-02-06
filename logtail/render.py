@@ -177,3 +177,18 @@ def section(title: str, palette: Palette | None = None, *, width: int = 44) -> s
     return palette.dim(prefix + "─" * max(2, width - len(prefix)))
 
 
+def render_header(
+    sources: Sequence[str],
+    snapshot: Snapshot,
+    *,
+    width: int = 100,
+    palette: Palette | None = None,
+) -> str:
+    """One-line banner naming the inputs and the record count."""
+    palette = palette or Palette(False)
+    origin = ", ".join(sources) if sources else "stdin"
+    prefix = f" {snapshot.total} records from "
+    room = max(8, width - visible_width(prefix) - len("logtail"))
+    return palette.bold("logtail") + prefix + truncate(origin, room)
+
+
