@@ -240,3 +240,34 @@ def render_facts(snapshot: Snapshot, *, width: int = 100, palette: Palette | Non
     return "\n".join(lines)
 
 
+def render_levels(
+    snapshot: Snapshot,
+    *,
+    width: int = 100,
+    palette: Palette | None = None,
+    show_bar: bool | None = None,
+) -> str:
+    """Level table with counts, share and a proportional bar."""
+    palette = palette or Palette(False)
+    if not snapshot.levels:
+        return palette.dim("no levels recorded")
+    draw_bar = (width >= 60) if show_bar is None else show_bar
+    bar_width = max(6, min(24, width - 34))
+    maximum = max(snapshot.levels.values())
+    headers = ["Level", "Count", "Share"]
+    if draw_bar:
+        headers.append("Bar")
+    rows: list[list[str]] = []
+    for level, count in snapshot.levels.items():
+        row = [
+            palette.level(level, pad(level, 7)),
+            f"{count:,}",
+            f"{snapshot.level_share(level):5.1f}%",
+        ]
+        if draw_bar:
+            row.append(palette.level(level, bar(count, maximum, bar_width)))
+        rows.append(row)
+    align = {1, 2}
+    return table(headers, rows, width=width, align_right=align, palette=palette)
+
+
