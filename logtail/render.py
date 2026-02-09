@@ -200,3 +200,43 @@ def format_timestamp(moment: datetime) -> str:
     return text
 
 
+def render_facts(snapshot: Snapshot, *, width: int = 100, palette: Palette | None = None) -> str:
+    """Key/value summary: volumes, span, rate and sampled percentiles."""
+    palette = palette or Palette(False)
+    first = format_timestamp(snapshot.first) if snapshot.first else "—"
+    last = format_timestamp(snapshot.last) if snapshot.last else "—"
+    gaps = snapshot.gaps
+    sizes = snapshot.message_bytes
+    gap_text = f"p50 {gaps.p50:.2f}s  p99 {gaps.p99:.2f}s" if gaps.count else "—"
+    size_text = f"p50 {sizes.p50:.0f}B  p99 {sizes.p99:.0f}B" if sizes.count else "—"
+    facts = [
+        ("records", f"{snapshot.total:,}"),
+        ("matched", f"{snapshot.matched:,}"),
+        ("malformed", f"{snapshot.malformed:,}"),
+        ("json/plain", f"{snapshot.json_lines:,}/{snapshot.plain_lines:,}"),
+        ("span", snapshot.span_label),
+        ("rate", f"{snapshot.rate:.2f}/s"),
+        ("first (UTC)", first),
+        ("last (UTC)", last),
+        ("message size", size_text),
+        ("event gap", gap_text),
+    ]
+    label_width = 13
+    value_width = 24
+    if width < 2 * (label_width + value_width) + 2:
+        return "\n".join(
+            palette.dim(pad(label, label_width)) + value for label, value in facts
+        )
+    lines = []
+    for index in range(0, len(facts), 2):
+        left_label, left_value = facts[index]
+        right_label, right_value = facts[index + 1] if index + 1 < len(facts) else ("", "")
+        lines.append(
+            palette.dim(pad(left_label, label_width))
+            + pad(left_value, value_width)
+            + palette.dim(pad(right_label, label_width))
+            + right_value
+        )
+    return "\n".join(lines)
+
+
