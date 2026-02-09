@@ -271,3 +271,32 @@ def render_levels(
     return table(headers, rows, width=width, align_right=align, palette=palette)
 
 
+def render_top(
+    snapshot: Snapshot,
+    *,
+    width: int = 100,
+    palette: Palette | None = None,
+    limit: int | None = None,
+) -> str:
+    """Most frequent messages."""
+    palette = palette or Palette(False)
+    entries = snapshot.top if limit is None else snapshot.top[:limit]
+    if not entries:
+        return palette.dim("no messages recorded")
+    maximum = max(count for _, count in entries)
+    headers = ["Count", "Share"]
+    if width >= 70:
+        headers.append("Bar")
+    headers.append("Message")
+    bar_width = max(6, min(18, width - 60))
+    rows: list[list[str]] = []
+    for message, count in entries:
+        share = f"{count / snapshot.total * 100:5.1f}%" if snapshot.total else "  0.0%"
+        row = [f"{count:,}", share]
+        if width >= 70:
+            row.append(palette.dim(bar(count, maximum, bar_width)))
+        row.append(message)
+        rows.append(row)
+    return table(headers, rows, width=width, align_right={0, 1}, palette=palette)
+
+
