@@ -300,3 +300,33 @@ def render_top(
     return table(headers, rows, width=width, align_right={0, 1}, palette=palette)
 
 
+def render_timeline(
+    snapshot: Snapshot,
+    *,
+    width: int = 100,
+    palette: Palette | None = None,
+    limit: int = MAX_TIMELINE_BARS,
+) -> str:
+    """Per-minute volume as a bar chart, newest minutes last."""
+    palette = palette or Palette(False)
+    buckets = snapshot.minutes
+    if not buckets:
+        return palette.dim("no timestamps to bucket")
+    hidden = max(0, len(buckets) - limit)
+    shown = buckets[-limit:] if hidden else buckets
+    maximum = max(bucket.total for bucket in shown)
+    bar_width = max(8, min(36, width - 18))
+    rows = [
+        [
+            palette.dim(bucket.label),
+            palette.dim(bar(bucket.total, maximum, bar_width)),
+            f"{bucket.total:,}",
+        ]
+        for bucket in shown
+    ]
+    out = table(["minute", "volume", "n"], rows, width=width, align_right={2}, palette=palette, separator=False)
+    if hidden:
+        out += "\n" + palette.dim(f"({hidden} earlier minute(s) not shown)")
+    return out
+
+
