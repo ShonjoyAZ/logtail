@@ -360,3 +360,10 @@ def render_report(
     return "\n".join(blocks)
 
 
+def render_json(snapshot: Snapshot, **extra: object) -> str:
+    """Snapshot as indented JSON, with optional extra top-level keys."""
+    payload = snapshot.to_dict()
+    payload.update(extra)
+    return json.dumps(payload, indent=2, sort_keys=False)
+
+
