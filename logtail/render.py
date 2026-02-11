@@ -367,3 +367,11 @@ def render_json(snapshot: Snapshot, **extra: object) -> str:
     return json.dumps(payload, indent=2, sort_keys=False)
 
 
+def render_lines_block(messages: Sequence[str], *, width: int = 100, palette: Palette | None = None) -> str:
+    """Plain list of matching lines, truncated to the width."""
+    palette = palette or Palette(False)
+    if not messages:
+        return palette.dim("no matching lines")
+    return "\n".join(truncate(message, width) for message in messages)
+
+
