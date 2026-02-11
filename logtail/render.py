@@ -330,3 +330,33 @@ def render_timeline(
     return out
 
 
+def render_report(
+    snapshot: Snapshot,
+    *,
+    sources: Sequence[str] = (),
+    width: int = 100,
+    palette: Palette | None = None,
+    top: int = 5,
+) -> str:
+    """Full stats view: header, facts, levels, timeline and top messages."""
+    palette = palette or Palette(False)
+    blocks = [
+        render_header(sources, snapshot, width=width, palette=palette),
+        "",
+        section("summary", palette, width=width),
+        render_facts(snapshot, width=width, palette=palette),
+        "",
+        section("levels", palette, width=width),
+        render_levels(snapshot, width=width, palette=palette),
+        "",
+        section("per minute", palette, width=width),
+        render_timeline(snapshot, width=width, palette=palette),
+        "",
+        section(f"top {top} messages", palette, width=width),
+        render_top(snapshot, width=width, palette=palette, limit=top),
+    ]
+    if snapshot.messages_truncated:
+        blocks.append(palette.dim("note: message table hit its distinct-message cap"))
+    return "\n".join(blocks)
+
+
