@@ -381,3 +381,6 @@ def render_level_legend(palette: Palette | None = None) -> str:
     return "  ".join(palette.level(level) for level in (TRACE, "DEBUG", INFO, WARN, ERROR, FATAL, UNKNOWN))
 
 
+def level_breakdown(levels: Mapping[str, int]) -> str:
+    """``info=12 warn=2`` style inline summary."""
+    return " ".join(f"{level.lower()}={count}" for level, count in levels.items())
