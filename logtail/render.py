@@ -375,3 +375,9 @@ def render_lines_block(messages: Sequence[str], *, width: int = 100, palette: Pa
     return "\n".join(truncate(message, width) for message in messages)
 
 
+def render_level_legend(palette: Palette | None = None) -> str:
+    """Colour legend for the levels, quietest first."""
+    palette = palette or Palette(False)
+    return "  ".join(palette.level(level) for level in (TRACE, "DEBUG", INFO, WARN, ERROR, FATAL, UNKNOWN))
+
+
