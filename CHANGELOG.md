@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.3.0] - 2026-02-19
+
+- feat(render): add render_top
+- feat(render): add render_timeline
+- feat(render): add render_report
+- feat(render): add render_json
+- feat(render): add render_lines_block
+- feat(render): add render_level_legend
+- feat(render): add level_breakdown
+- test: extend render suite
+
 ## [1.2.0] - 2026-01-20
 
 - feat(parsing): add extract_message
