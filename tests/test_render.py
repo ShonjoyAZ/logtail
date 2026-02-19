@@ -42,3 +42,9 @@ LINES = [
 ]
 
 
+def snapshot(top: int = 5):
+    aggregator = Aggregator(top=top)
+    aggregator.add_all(parse_line(line, index) for index, line in enumerate(LINES, start=1))
+    return aggregator.snapshot()
+
+
