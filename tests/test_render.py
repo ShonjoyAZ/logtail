@@ -48,3 +48,25 @@ def snapshot(top: int = 5):
     return aggregator.snapshot()
 
 
+class ColourTests(unittest.TestCase):
+    def test_palette_disabled_is_plain(self) -> None:
+        palette = Palette(False)
+        self.assertEqual(palette.level("ERROR", "ERROR"), "ERROR")
+        self.assertEqual(palette.bold("x"), "x")
+        self.assertEqual(palette.dim("x"), "x")
+
+    def test_palette_enabled_wraps_and_strips(self) -> None:
+        palette = Palette(True)
+        painted = palette.level("ERROR")
+        self.assertTrue(painted.startswith("\x1b["))
+        self.assertEqual(strip_ansi(painted), "ERROR")
+        self.assertEqual(visible_width(painted), 5)
+        self.assertEqual(palette.good("ok"), "\x1b[32mok\x1b[0m")
+
+    def test_unknown_level_has_a_colour(self) -> None:
+        self.assertEqual(strip_ansi(Palette(True).level("UNKNOWN")), "UNKNOWN")
+
+    def test_legend(self) -> None:
+        self.assertIn("WARN", render_level_legend(Palette(False)))
+
+
