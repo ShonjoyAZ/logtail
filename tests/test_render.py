@@ -70,3 +70,32 @@ class ColourTests(unittest.TestCase):
         self.assertIn("WARN", render_level_legend(Palette(False)))
 
 
+class TextHelperTests(unittest.TestCase):
+    def test_truncate(self) -> None:
+        self.assertEqual(truncate("abcdef", 4), "abc…")
+        self.assertEqual(truncate("abc", 10), "abc")
+        self.assertEqual(truncate("abc", 0), "")
+        self.assertEqual(truncate("abc", 1), "…")
+
+    def test_truncate_with_ansi(self) -> None:
+        self.assertEqual(truncate("\x1b[31mabcdef\x1b[0m", 4), "abc…")
+
+    def test_pad(self) -> None:
+        self.assertEqual(pad("ab", 5), "ab   ")
+        self.assertEqual(pad("ab", 5, right=True), "   ab")
+        self.assertEqual(pad("abcdef", 3), "ab…")
+
+    def test_bar(self) -> None:
+        self.assertEqual(bar(0, 10, 4), BAR_EMPTY * 4)
+        self.assertEqual(bar(10, 10, 4), BAR_FULL * 4)
+        self.assertEqual(bar(1, 100, 4), BAR_FULL + BAR_EMPTY * 3)
+        self.assertEqual(bar(5, 0, 4), BAR_EMPTY * 4)
+        self.assertEqual(bar(5, 10, 0), "")
+
+    def test_resolve_width_clamps(self) -> None:
+        self.assertEqual(resolve_width(50), 50)
+        self.assertEqual(resolve_width(1), 24)
+        self.assertEqual(resolve_width(10_000), 200)
+        self.assertGreaterEqual(resolve_width(None, default=90), 24)
+
+
