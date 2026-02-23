@@ -99,3 +99,26 @@ class TextHelperTests(unittest.TestCase):
         self.assertGreaterEqual(resolve_width(None, default=90), 24)
 
 
+class TableTests(unittest.TestCase):
+    def test_columns_align_and_fit(self) -> None:
+        rendered = table(["Name", "Count"], [["alpha", "1"], ["b", "22"]], width=40)
+        lines = rendered.splitlines()
+        self.assertEqual(lines[0].rstrip(), "Name   Count")
+        self.assertTrue(lines[1].startswith("─────"))
+        self.assertEqual(lines[2], "alpha  1")
+        self.assertLessEqual(max(len(line) for line in lines), 40)
+
+    def test_narrow_width_truncates_cells(self) -> None:
+        rendered = table(["A", "B"], [["x" * 40, "y" * 40]], width=30)
+        for line in rendered.splitlines():
+            self.assertLessEqual(len(line), 30)
+
+    def test_right_alignment_and_no_trailing_space(self) -> None:
+        rendered = table(["n", "label"], [["7", "x"], ["12", "y"]], width=20, align_right={0})
+        lines = rendered.splitlines()
+        self.assertEqual(lines[0], " n  label")
+        self.assertEqual(lines[2], " 7  x")
+        self.assertEqual(lines[3], "12  y")
+        self.assertEqual(lines[-1][-1], "y")
+
+
