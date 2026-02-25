@@ -197,3 +197,5 @@ class ViewTests(unittest.TestCase):
         self.assertEqual(format_timestamp(moment.snapshot().first), "2026-02-11 09:00:01.123")
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
