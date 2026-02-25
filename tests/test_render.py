@@ -122,3 +122,78 @@ class TableTests(unittest.TestCase):
         self.assertEqual(lines[-1][-1], "y")
 
 
+class ViewTests(unittest.TestCase):
+    def test_header(self) -> None:
+        text = render_header(["app.log"], snapshot(), palette=Palette(False))
+        self.assertIn("6 records", text)
+        self.assertIn("app.log", text)
+        self.assertIn("stdin", render_header([], snapshot(), palette=Palette(False)))
+
+    def test_levels_table(self) -> None:
+        text = render_levels(snapshot(), width=80, palette=Palette(False))
+        self.assertIn("INFO", text)
+        self.assertIn("66.7%", text)  # 4 of the 6 fixture records are INFO
+        self.assertIn(BAR_FULL, text)
+        narrow = render_levels(snapshot(), width=40, palette=Palette(False))
+        self.assertNotIn("Bar", narrow)
+
+    def test_top_table_respects_limit(self) -> None:
+        text = render_top(snapshot(), width=80, palette=Palette(False), limit=1)
+        self.assertIn("GET /api/orders 200 41ms", text)
+        self.assertNotIn("payment gateway", text)
+
+    def test_timeline_hides_old_buckets(self) -> None:
+        text = render_timeline(snapshot(), width=80, palette=Palette(False), limit=2)
+        self.assertIn("09:02", text)
+        self.assertIn("earlier minute(s) not shown", text)
+
+    def test_timeline_without_timestamps(self) -> None:
+        aggregator = Aggregator()
+        aggregator.add(parse_line("no time here"))
+        self.assertIn("no timestamps", render_timeline(aggregator.snapshot()))
+
+    def test_facts_two_columns_and_narrow(self) -> None:
+        wide = render_facts(snapshot(), width=100, palette=Palette(False))
+        self.assertIn("records", wide)
+        self.assertIn("first (UTC)", wide)
+        self.assertIn("2026-02-11 09:00:01", wide)
+        narrow = render_facts(snapshot(), width=40, palette=Palette(False))
+        self.assertIn("event gap", narrow)
+        self.assertNotIn("matched      6    ", narrow)
+
+    def test_facts_without_samples(self) -> None:
+        aggregator = Aggregator()
+        text = render_facts(aggregator.snapshot(), width=100, palette=Palette(False))
+        self.assertIn("—", text)
+
+    def test_report_sections(self) -> None:
+        text = render_report(snapshot(), sources=["app.log"], width=90, palette=Palette(False), top=2)
+        for heading in ("summary", "levels", "per minute", "top 2 messages"):
+            self.assertIn(heading, text)
+
+    def test_report_notes_truncated_messages(self) -> None:
+        aggregator = Aggregator(max_messages=1)
+        aggregator.add_all(parse_line(line, n) for n, line in enumerate(LINES, 1))
+        text = render_report(aggregator.snapshot(), width=90, palette=Palette(False))
+        self.assertIn("distinct-message cap", text)
+
+    def test_json_output(self) -> None:
+        payload = json.loads(render_json(snapshot(), scanned=6))
+        self.assertEqual(payload["total"], 6)
+        self.assertEqual(payload["scanned"], 6)
+        self.assertEqual(payload["levels"]["INFO"], 4)
+
+    def test_lines_block(self) -> None:
+        self.assertIn("short", render_lines_block(["short line"])[:20])
+        self.assertIn("no matching lines", render_lines_block([]))
+
+    def test_section_and_breakdown(self) -> None:
+        self.assertIn("levels", section("levels"))
+        self.assertEqual(level_breakdown({"INFO": 3, "WARN": 1}), "info=3 warn=1")
+
+    def test_format_timestamp(self) -> None:
+        moment = Aggregator()
+        moment.add(parse_line("2026-02-11T09:00:01.123Z INFO x"))
+        self.assertEqual(format_timestamp(moment.snapshot().first), "2026-02-11 09:00:01.123")
+
+
