@@ -41,3 +41,30 @@ def percentiles(values: Sequence[float], points: Iterable[float]) -> dict[float,
     return {float(point): percentile(values, float(point)) for point in points}
 
 
+@dataclass(frozen=True)
+class NumericSummary:
+    """Compact description of a sampled distribution."""
+
+    count: int
+    minimum: float
+    maximum: float
+    mean: float
+    stdev: float
+    p50: float
+    p90: float
+    p99: float
+
+    def to_dict(self) -> dict[str, float | int]:
+        """JSON-ready view."""
+        return {
+            "count": self.count,
+            "min": round(self.minimum, 3),
+            "max": round(self.maximum, 3),
+            "mean": round(self.mean, 3),
+            "stdev": round(self.stdev, 3),
+            "p50": round(self.p50, 3),
+            "p90": round(self.p90, 3),
+            "p99": round(self.p99, 3),
+        }
+
+
