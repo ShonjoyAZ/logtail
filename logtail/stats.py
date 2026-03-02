@@ -36,3 +36,8 @@ def percentile(values: Sequence[float], p: float) -> float:
     return ordered[low] * (1.0 - weight) + ordered[high] * weight
 
 
+def percentiles(values: Sequence[float], points: Iterable[float]) -> dict[float, float]:
+    """Percentiles for several ``points`` at once."""
+    return {float(point): percentile(values, float(point)) for point in points}
+
+
