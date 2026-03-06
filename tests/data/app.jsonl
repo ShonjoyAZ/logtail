@@ -1,0 +1,18 @@
+{"timestamp":"2026-02-11T09:00:01.120Z","level":"info","service":"api","msg":"request completed","path":"/api/orders","status":200,"duration_ms":41}
+{"timestamp":"2026-02-11T09:00:01.640Z","level":"info","service":"api","msg":"request completed","path":"/api/orders","status":200,"duration_ms":39}
+{"timestamp":"2026-02-11T09:00:02.010Z","level":"debug","service":"worker","msg":"job claimed","queue":"emails","job_id":8812}
+{"timestamp":"2026-02-11T09:00:02.870Z","level":"warning","service":"db","msg":"slow query","table":"orders","duration_ms":1240}
+{"timestamp":"2026-02-11T09:00:03.120Z","level":"info","service":"api","msg":"request completed","path":"/health","status":200,"duration_ms":2}
+{"timestamp":"2026-02-11T09:00:04.400Z","level":"error","service":"mailer","msg":"smtp timeout","user_id":812,"retry":1}
+{"timestamp":"2026-02-11T09:00:05.000Z","level":"info","service":"worker","msg":"job done","queue":"emails","job_id":8812}
+{"timestamp":"2026-02-11T09:00:06.310Z","level":"info","service":"api","msg":"request completed","path":"/api/users","status":200,"duration_ms":91}
+{"timestamp":"2026-02-11T09:00:07.520Z","level":"warning","service":"db","msg":"slow query","table":"shipments","duration_ms":2100}
+{"timestamp":"2026-02-11T09:00:08.900Z","level":"debug","service":"worker","msg":"cache warm","keys":128}
+{"timestamp":"2026-02-11T09:00:10.000Z","level":"info","service":"api","msg":"request completed","path":"/api/orders","status":201,"duration_ms":55}
+{"timestamp":"2026-02-11T09:00:11.250Z","level":"error","service":"payments","msg":"gateway returned 502","order_id":9912}
+{"timestamp":"2026-02-11T09:00:12.700Z","level":"info","service":"api","msg":"request completed","path":"/api/orders","status":200,"duration_ms":44}
+{"timestamp":"2026-02-11T09:00:14.010Z","log":{"level":"error"},"service":"search","msg":"index unavailable","cluster":"blue"}
+{"timestamp":"2026-02-11T09:00:15.330Z","severity":"WARN","service":"db","msg":"connection pool exhausted","waiting":1}
+{"timestamp":"2026-02-11T09:00:16.900Z","level":30,"service":"api","msg":"slow query","table":"orders","duration_ms":3100}
+{"@timestamp":"2026-02-11T09:00:18.000Z","level":"info","service":"api","msg":"request completed","path":"/health","status":200,"duration_ms":3}
+{"timestamp":"2026-02-11T09:00:19.500Z","level":"info","service":"api","msg":"request completed","path":"/api/orders","status":200,"duration_ms":40}
