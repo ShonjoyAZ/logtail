@@ -103,3 +103,5 @@ class ReservoirTests(unittest.TestCase):
             ReservoirSampler(capacity=0)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
