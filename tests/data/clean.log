@@ -1,0 +1,24 @@
+2026-02-11T09:00:01Z INFO  service started pid=4192 version=1.3.0
+2026-02-11T09:00:01Z INFO  listening on 0.0.0.0:8080
+2026-02-11T09:00:02Z DEBUG loaded config from /etc/app/config.yaml
+2026-02-11T09:00:03Z INFO  GET /health 200 3ms
+2026-02-11T09:00:04Z DEBUG cache warm keys=128
+2026-02-11T09:00:05Z WARN  slow query elapsed=1240ms table=orders
+2026-02-11T09:00:06Z INFO  GET /api/orders 200 42ms
+2026-02-11T09:00:07Z INFO  GET /api/orders 200 38ms
+2026-02-11T09:00:09Z DEBUG connection pool size=8 idle=2
+2026-02-11T09:00:10Z WARN  retrying request attempt=1 path=/api/users
+2026-02-11T09:00:11Z INFO  GET /api/users 200 91ms
+2026-02-11T09:00:13Z ERROR failed to send email to user=812 reason=timeout
+2026-02-11T09:00:14Z INFO  retry succeeded attempt=2 path=/api/users
+2026-02-11T09:00:16Z INFO  POST /api/orders 201 55ms
+2026-02-11T09:00:17Z DEBUG flushed 12 buffered spans
+2026-02-11T09:00:20Z WARN  slow query elapsed=2100ms table=shipments
+2026-02-11T09:00:22Z INFO  GET /api/orders 200 41ms
+2026-02-11T09:00:24Z ERROR payment gateway returned 502 order=9912
+2026-02-11T09:00:25Z INFO  GET /health 200 2ms
+2026-02-11T09:00:28Z INFO  GET /api/orders 200 44ms
+2026-02-11T09:00:31Z INFO  cache hit ratio=0.94
+2026-02-11T09:00:35Z WARN  connection pool exhausted waiting=1
+2026-02-11T09:00:38Z INFO  GET /health 200 3ms
+2026-02-11T09:00:40Z INFO  graceful shutdown signal=SIGTERM
