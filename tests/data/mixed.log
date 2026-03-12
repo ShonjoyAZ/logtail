@@ -1,0 +1,11 @@
+2026-02-11T09:00:01Z INFO  service started pid=4192
+{"timestamp":"2026-02-11T09:00:02.250Z","level":"warning","msg":"disk almost full","disk":"/dev/sda1","free_pct":4.2}
+Feb 11 09:00:03 web-01 app[123]: ERROR failed to connect upstream=redis
+127.0.0.1 - - [11/Feb/2026:09:00:04 +0000] "GET /health HTTP/1.1" 200 12
+{"timestamp":"2026-02-11T09:00:05.500Z","level":"info","msg":"request completed","path":"/api/orders","status":200,"duration_ms":37}
+2026-02-11 09:00:06,123 CRITICAL disk failure device=/dev/sdb
+[2026-02-11 09:00:07] [INFO] cache warm keys=64
+{"time":1770800408.75,"level":"error","msg":"worker crashed","worker":3}
+2026-02-11T09:00:09Z DEBUG flushed 8 buffered spans
+{"timestamp":"2026-02-11T09:00:10.000Z","severity":"WARN","msg":"connection pool exhausted","waiting":2}
+2026-02-11T09:00:11Z INFO  GET /api/orders 200 41ms
