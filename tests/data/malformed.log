@@ -1,0 +1,11 @@
+{"timestamp":"2026-02-11T09:00:01Z","level":"info","msg":"valid line before the damage"}
+
+{"timestamp":"2026-02-11T09:00:02Z","level":"erro
+this line has no timestamp, no level and no structure at all
+WARN
+{"almost":"json","but":"no level or time here"}
+2026-02-11T09:00:03Z
+     
+
+EOF
+{"timestamp":"2026-02-11T09:00:04Z","level":"info","msg":"valid line after the damage"}
