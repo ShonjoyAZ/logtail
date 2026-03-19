@@ -22,3 +22,8 @@ def data_path(name: str) -> Path:
     return path
 
 
+def read_lines(name: str) -> list[str]:
+    """Fixture lines without their trailing newlines."""
+    return data_path(name).read_text(encoding="utf-8").splitlines()
+
+
