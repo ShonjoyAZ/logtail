@@ -139,7 +139,7 @@ class AggregatorTests(unittest.TestCase):
         self.assertEqual(snapshot.total, 1)
         self.assertEqual(snapshot.minutes, ())
         self.assertIsNone(snapshot.first)
-        self.assertEqual(snapshot.span_label, "—")
+        self.assertEqual(snapshot.span_label, "-")
 
     def test_first_and_last_are_chronological(self) -> None:
         snapshot = build(at(30), at(0), at(15)).snapshot()

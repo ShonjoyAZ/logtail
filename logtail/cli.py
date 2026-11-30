@@ -228,7 +228,7 @@ def _snapshot(aggregator: Aggregator, config: Config, matched: int) -> Snapshot:
 
 
 def command_stats(args: argparse.Namespace) -> int:
-    """``logtail stats`` — the full report."""
+    """``logtail stats`` - the full report."""
     config = resolve_config(args)
     chain = chain_for(config)
     aggregator = build_aggregator(config)
@@ -254,7 +254,7 @@ def command_stats(args: argparse.Namespace) -> int:
 
 
 def command_top(args: argparse.Namespace) -> int:
-    """``logtail top`` — most frequent messages."""
+    """``logtail top`` - most frequent messages."""
     config = resolve_config(args)
     chain = chain_for(config)
     aggregator = build_aggregator(config)
@@ -278,7 +278,7 @@ def command_top(args: argparse.Namespace) -> int:
 
 
 def command_levels(args: argparse.Namespace) -> int:
-    """``logtail levels`` — counts per level, or the alias table."""
+    """``logtail levels`` - counts per level, or the alias table."""
     if args.list:
         rows = []
         for level in ORDER:
@@ -304,7 +304,7 @@ def command_levels(args: argparse.Namespace) -> int:
 
 
 def command_filter(args: argparse.Namespace) -> int:
-    """``logtail filter`` — grep with level and time awareness."""
+    """``logtail filter`` - grep with level and time awareness."""
     config = resolve_config(args)
     chain = chain_for(config)
     palette = palette_for(config)
@@ -327,7 +327,7 @@ def command_filter(args: argparse.Namespace) -> int:
 
 
 def command_follow(args: argparse.Namespace) -> int:
-    """``logtail follow`` — live tail with optional rolling stats."""
+    """``logtail follow`` - live tail with optional rolling stats."""
     config = resolve_config(args)
     chain = chain_for(config)
     palette = palette_for(config)

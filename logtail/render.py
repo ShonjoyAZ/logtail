@@ -203,12 +203,12 @@ def format_timestamp(moment: datetime) -> str:
 def render_facts(snapshot: Snapshot, *, width: int = 100, palette: Palette | None = None) -> str:
     """Key/value summary: volumes, span, rate and sampled percentiles."""
     palette = palette or Palette(False)
-    first = format_timestamp(snapshot.first) if snapshot.first else "—"
-    last = format_timestamp(snapshot.last) if snapshot.last else "—"
+    first = format_timestamp(snapshot.first) if snapshot.first else "-"
+    last = format_timestamp(snapshot.last) if snapshot.last else "-"
     gaps = snapshot.gaps
     sizes = snapshot.message_bytes
-    gap_text = f"p50 {gaps.p50:.2f}s  p99 {gaps.p99:.2f}s" if gaps.count else "—"
-    size_text = f"p50 {sizes.p50:.0f}B  p99 {sizes.p99:.0f}B" if sizes.count else "—"
+    gap_text = f"p50 {gaps.p50:.2f}s  p99 {gaps.p99:.2f}s" if gaps.count else "-"
+    size_text = f"p50 {sizes.p50:.0f}B  p99 {sizes.p99:.0f}B" if sizes.count else "-"
     facts = [
         ("records", f"{snapshot.total:,}"),
         ("matched", f"{snapshot.matched:,}"),

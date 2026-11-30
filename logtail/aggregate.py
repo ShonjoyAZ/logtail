@@ -140,9 +140,9 @@ class Snapshot:
 
     @property
     def span_label(self) -> str:
-        """Human readable span such as ``1m 05s`` or ``—``."""
+        """Human readable span such as ``1m 05s`` or ``-``."""
         if self.span_seconds is None:
-            return "—"
+            return "-"
         return format_duration(self.span_seconds)
 
     def level_share(self, level: str) -> float:

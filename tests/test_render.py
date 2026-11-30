@@ -164,7 +164,7 @@ class ViewTests(unittest.TestCase):
     def test_facts_without_samples(self) -> None:
         aggregator = Aggregator()
         text = render_facts(aggregator.snapshot(), width=100, palette=Palette(False))
-        self.assertIn("—", text)
+        self.assertIn("-", text)
 
     def test_report_sections(self) -> None:
         text = render_report(snapshot(), sources=["app.log"], width=90, palette=Palette(False), top=2)

@@ -1,4 +1,4 @@
-"""logtail — stream, filter and summarise logs in the terminal.
+"""logtail - stream, filter and summarise logs in the terminal.
 
 The package is deliberately split into small, independently testable modules:
 
